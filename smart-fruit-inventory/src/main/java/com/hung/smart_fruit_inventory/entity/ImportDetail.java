@@ -1,0 +1,38 @@
+package com.hung.smart_fruit_inventory.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+@Entity
+@Table(name="import_details")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class ImportDetail {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name="import_id", nullable = false)
+    private ImportReceipt importReceipt;
+
+    @ManyToOne
+    @JoinColumn(name="product_id", nullable = false)
+    private Product product;
+
+    private BigDecimal quantity;
+
+    @Column(name="unit_price", nullable = false)
+    private BigDecimal unitPrice;
+
+    @Column(name="expiry_date", nullable = false)
+    private LocalDate expiryDate;
+}
