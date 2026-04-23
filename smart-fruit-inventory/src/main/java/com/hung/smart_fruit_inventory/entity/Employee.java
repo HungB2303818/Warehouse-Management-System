@@ -24,6 +24,7 @@ public class Employee {
     @Column(name="fullname", nullable = false)
     private String fullName;
 
+    @Column(nullable = false)
     private String address;
 
     @Column(nullable = false, unique = true)
