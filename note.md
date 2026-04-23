@@ -1,0 +1,1 @@
+1 chức năng = 1 DTO riêng

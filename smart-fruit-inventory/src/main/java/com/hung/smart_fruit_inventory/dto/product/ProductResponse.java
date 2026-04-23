@@ -1,0 +1,16 @@
+package com.hung.smart_fruit_inventory.dto.product;
+
+import com.hung.smart_fruit_inventory.dto.category.CategoryResponse;
+import com.hung.smart_fruit_inventory.enums.ProductStatus;
+import com.hung.smart_fruit_inventory.enums.Unit;
+
+import java.math.BigDecimal;
+
+public class ProductResponse {
+    private Long id;
+    private String name;
+    private BigDecimal stockQuantity;
+    private Unit unit;
+    private ProductStatus status;
+    private CategoryResponse category;
+}
