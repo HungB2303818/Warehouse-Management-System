@@ -1,0 +1,19 @@
+package com.hung.smart_fruit_inventory.dto.user;
+
+import com.hung.smart_fruit_inventory.enums.Role;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
+public class UserCreateRequest {
+
+    @NotBlank
+    private String username;
+
+    @Email
+    private String email;
+
+    @NotBlank
+    private String password;
+
+    private Role role;
+}
