@@ -2,7 +2,10 @@ package com.hung.smart_fruit_inventory.dto.user;
 
 import com.hung.smart_fruit_inventory.enums.CommonStatus;
 import com.hung.smart_fruit_inventory.enums.Role;
+import com.hung.smart_fruit_inventory.enums.UserStatus;
+import lombok.Data;
 
+@Data
 public class UserResponse {
     private Long userId;
 
@@ -12,5 +15,5 @@ public class UserResponse {
 
     private Role role;
 
-    private CommonStatus commonStatus;
+    private UserStatus status;
 }

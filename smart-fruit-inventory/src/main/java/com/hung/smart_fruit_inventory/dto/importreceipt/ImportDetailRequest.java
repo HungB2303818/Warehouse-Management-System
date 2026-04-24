@@ -1,0 +1,24 @@
+package com.hung.smart_fruit_inventory.dto.importreceipt;
+
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+public class ImportDetailRequest {
+
+    @NotNull
+    private Long importId;
+
+    @NotNull
+    private Long productId;
+
+    @NotNull
+    @Min(1)
+    private BigDecimal quantity;
+
+    @NotNull
+    private LocalDate expiryDate;
+
+}
