@@ -6,46 +6,22 @@ import com.hung.smart_fruit_inventory.dto.product.ProductResponse;
 import com.hung.smart_fruit_inventory.dto.product.ProductUpdateRequest;
 import com.hung.smart_fruit_inventory.entity.Product;
 import lombok.RequiredArgsConstructor;
+import org.mapstruct.Mapper;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
 import org.springframework.stereotype.Component;
 
-@Component
-@RequiredArgsConstructor
-public class ProductMapper {
+@Mapper(
+        componentModel = "spring",
+        uses = {CategoryMapper.class},
+        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
+)
+public interface ProductMapper {
 
-    private final CategoryMapper categoryMapper;
+    Product toEntity(ProductCreateRequest request);
 
-    public Product toEntity(ProductCreateRequest request){
-        if(request == null) return null;
-        Product product = new Product();
-        product.setName(request.getName());
-        product.setUnit(request.getUnit());
-        product.setStockQuantity(request.getStockQuantity());
+    ProductResponse toResponse(Product product);
 
-        return product;
-    }
-
-    public ProductResponse toResponse(Product product){
-        if(product == null) return null;
-
-        ProductResponse response = new ProductResponse();
-        response.setId(product.getProductId());
-        response.setName(product.getName());
-        response.setStockQuantity(product.getStockQuantity());
-        response.setUnit(product.getUnit());
-        response.setStatus(product.getStatus());
-        if(product.getCategory() != null){
-            response.setCategory(
-                    categoryMapper.toResponse(product.getCategory())
-            );
-        }
-        return response;
-    }
-
-    public void updateProduct(ProductUpdateRequest request, Product product){
-        if(request == null  || product == null) return;
-
-        product.setName(request.getName());
-        product.setUnit(request.getUnit());
-        product.setStockQuantity(request.getStockQuantity());
-    }
+    void updateProduct(ProductUpdateRequest request,
+                       @MappingTarget Product product);
 }

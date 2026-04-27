@@ -9,6 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name="export_receipts")
@@ -36,4 +37,8 @@ public class ExportReceipt {
 
     @Column(name="total_amount")
     private BigDecimal totalAmount;
+
+    @OneToMany
+    @JoinColumn(name="exportDetail")
+    private List<ExportDetail> details;
 }
