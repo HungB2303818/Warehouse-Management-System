@@ -16,7 +16,8 @@ import lombok.Setter;
 public class Supplier {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long supplier_id;
+    @Column(name="supplier_id", unique = true)
+    private Long supplierId;
 
     @Column(name="supplier_name", nullable = false)
     private String supplierName;
