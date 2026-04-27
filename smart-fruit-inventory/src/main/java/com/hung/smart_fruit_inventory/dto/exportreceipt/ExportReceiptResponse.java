@@ -8,6 +8,8 @@ import java.util.List;
 
 @Data
 public class ExportReceiptResponse {
+
+    private Long exportId;
     private Long employeeId;
     private Long customerId;
     private List<ExportDetailResponse> details;
