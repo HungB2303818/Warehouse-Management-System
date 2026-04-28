@@ -10,8 +10,5 @@ public class ExportDetailRequest {
     private Long productId;
 
     @NotNull
-    private BigDecimal unitPrice;
-
-    @NotNull
     private BigDecimal quantity;
 }
