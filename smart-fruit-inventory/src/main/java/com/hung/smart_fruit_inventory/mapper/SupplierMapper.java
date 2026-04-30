@@ -6,6 +6,7 @@ import com.hung.smart_fruit_inventory.dto.supplier.SupplierUpdateRequest;
 import com.hung.smart_fruit_inventory.entity.Supplier;
 import com.hung.smart_fruit_inventory.repository.SupplierRepository;
 import org.mapstruct.Mapper;
+import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(
@@ -15,5 +16,5 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 public interface SupplierMapper {
     Supplier toEntity(SupplierCreateRequest request);
     SupplierResponse toResponse(Supplier supplier);
-    void updateSupplier(SupplierUpdateRequest request, Supplier supplier);
+    void updateSupplier(SupplierUpdateRequest request, @MappingTarget Supplier supplier);
 }

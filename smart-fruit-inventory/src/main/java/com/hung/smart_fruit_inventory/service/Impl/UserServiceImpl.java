@@ -8,7 +8,6 @@ import com.hung.smart_fruit_inventory.entity.User;
 import com.hung.smart_fruit_inventory.mapper.UserMapper;
 import com.hung.smart_fruit_inventory.repository.UserRepository;
 import com.hung.smart_fruit_inventory.service.UserService;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

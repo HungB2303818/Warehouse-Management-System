@@ -33,4 +33,10 @@ public class UserController {
     public ResponseEntity<UserResponse> getById(@PathVariable Long id){
         return ResponseEntity.ok(userService.getById(id));
     }
+
+    @DeleteMapping
+    public ResponseEntity<Void> delete(@PathVariable Long id){
+        userService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 }

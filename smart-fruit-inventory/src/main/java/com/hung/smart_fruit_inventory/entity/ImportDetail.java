@@ -30,6 +30,9 @@ public class ImportDetail {
 
     private BigDecimal quantity;
 
+
+    private BigDecimal subtotal;
+
     @Column(name="unit_price", nullable = false)
     private BigDecimal unitPrice;
 

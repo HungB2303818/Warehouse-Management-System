@@ -13,7 +13,6 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
 )
 public interface ExportDetailMapper {
-    @Mapping(target = "product", ignore = true)
     ExportDetail toEntity(ExportDetailRequest request);
 
     ExportDetailResponse toResponse(ExportDetail exportDetail);

@@ -24,7 +24,6 @@ public interface ImportDetailMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "importReceipt", ignore = true)
     @Mapping(target = "product", ignore = true)
-    @Mapping(target = "subtotal", ignore = true)
     void updateImportDetail(
             ImportDetailRequest request,
             @MappingTarget ImportDetail entity
