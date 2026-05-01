@@ -9,6 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name="import_receipts")
@@ -29,6 +30,10 @@ public class ImportReceipt {
     @ManyToOne
     @JoinColumn(name="supplier_id", nullable = false)
     private Supplier supplier;
+
+    @OneToMany
+    @JoinColumn(name="importDetail")
+    private List<ImportDetail> details;
 
     @Column(name="total_amount")
     private BigDecimal totalAmount;
