@@ -15,7 +15,7 @@ public class UserCreateRequest {
     private String email;
 
     @NotBlank
-    private String password;
+    private String passwordHash;
 
     private Role role;
 }

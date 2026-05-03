@@ -5,6 +5,7 @@ import com.hung.smart_fruit_inventory.dto.user.UserCreateRequest;
 import com.hung.smart_fruit_inventory.dto.user.UserResponse;
 import com.hung.smart_fruit_inventory.dto.user.UserUpdateRequest;
 import com.hung.smart_fruit_inventory.entity.User;
+import com.hung.smart_fruit_inventory.enums.UserStatus;
 import com.hung.smart_fruit_inventory.mapper.UserMapper;
 import com.hung.smart_fruit_inventory.repository.UserRepository;
 import com.hung.smart_fruit_inventory.service.UserService;
@@ -24,6 +25,8 @@ public class UserServiceImpl implements UserService {
     public UserResponse create(UserCreateRequest request) {
         if(request == null ) return null;
         User user = userMapper.toEntity(request);
+        user.setStatus(UserStatus.ACTIVE);
+        user.setPasswordHash(request.getPasswordHash());
         return userMapper.toResponse(userRepository.save(user));
     }
 
