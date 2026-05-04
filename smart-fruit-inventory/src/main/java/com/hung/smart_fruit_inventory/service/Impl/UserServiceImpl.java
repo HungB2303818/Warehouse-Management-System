@@ -47,7 +47,6 @@ public class UserServiceImpl implements UserService {
         userMapper.updateUser(request, user);
 
         //sau khi update, Hibernate tự thay đổi user không cần findById lại lần nữa
-
         return userMapper.toResponse(user);
     }
 

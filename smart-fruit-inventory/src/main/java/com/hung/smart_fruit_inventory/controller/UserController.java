@@ -2,6 +2,7 @@ package com.hung.smart_fruit_inventory.controller;
 
 import com.hung.smart_fruit_inventory.dto.user.UserCreateRequest;
 import com.hung.smart_fruit_inventory.dto.user.UserResponse;
+import com.hung.smart_fruit_inventory.dto.user.UserUpdateRequest;
 import com.hung.smart_fruit_inventory.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +34,12 @@ public class UserController {
     public ResponseEntity<UserResponse> getById(@PathVariable Long id){
         return ResponseEntity.ok(userService.getById(id));
     }
+    @PutMapping("/{id}")
+    public ResponseEntity<UserResponse> update(@PathVariable Long id,
+                                               @RequestBody @Valid UserUpdateRequest request){
+        return ResponseEntity.ok(userService.update(id,request));
 
+    }
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id){
         userService.delete(id);
