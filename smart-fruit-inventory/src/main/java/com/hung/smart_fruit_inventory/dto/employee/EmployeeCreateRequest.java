@@ -8,7 +8,7 @@ import lombok.Data;
 import java.time.LocalDate;
 
 @Data
-public class EmployeeRequest {
+public class EmployeeCreateRequest {
 
     @NotBlank
     private String fullName;

@@ -22,7 +22,7 @@ public interface ImportReceiptMapper {
     @Mapping(target = "createdAt", ignore = true)
     ImportReceipt toEntity(ImportReceiptRequest request);
 
-    @Mapping(target = "employeeId", ignore = true)
+    @Mapping(target = "employeeId", source = "employee.employeeId")
     @Mapping(target = "supplierId", ignore = true)
     ImportReceiptResponse toResponse(ImportReceipt importReceipt);
 
