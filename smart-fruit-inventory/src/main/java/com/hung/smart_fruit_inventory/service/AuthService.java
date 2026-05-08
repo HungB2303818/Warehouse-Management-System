@@ -7,6 +7,7 @@ import com.hung.smart_fruit_inventory.entity.User;
 import com.hung.smart_fruit_inventory.enums.Role;
 import com.hung.smart_fruit_inventory.repository.UserRepository;
 import com.hung.smart_fruit_inventory.security.jwt.JwtService;
+import com.hung.smart_fruit_inventory.security.user.UserCustom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -21,17 +22,39 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
 
-//    public AuthResponse register(RegisterRequest request) {
-//        var user = User.builder().username(request.username()).password(passwordEncoder.encode(request.password())).role(Role.STAFF).build();
-//        repository.save(user);
-//        var jwtToken = jwtService.generateToken(user);
-//        return new AuthResponse(jwtToken);
-//    }
+    public AuthResponse register(RegisterRequest request) {
+        // 1. Tạo Entity và lưu vào DB
+        var user = User.builder().username(request.username()).email(request.email()).passwordHash(passwordEncoder.encode(request.password())).role(Role.STAFF).build();
+        repository.save(user);
 
-//    public AuthResponse authenticate(AuthRequest request) {
-//        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.username(), request.password()));
-//        var user = repository.findByUsername(request.username()).orElseThrow();
-//        var jwtToken = jwtService.generateToken(user);
-//        return new AuthResponse(jwtToken);
-//    }
+        // 2. Chuyển đổi từ Entity sang UserCustom
+        UserCustom userCustom = new UserCustom(user);
+
+        // 3. Tạo token từ UserCustom
+        var jwtToken = jwtService.generateToken(userCustom, user.getUserId(), user.getRole().name());
+
+        return new AuthResponse(jwtToken);
+    }
+
+    public AuthResponse authenticate(AuthRequest request) {
+        // 1. Xác thực thông qua AuthenticationManager
+        // Manager sẽ tự động gọi UserDetailsService.loadUserByUsername()
+        // và trả về đối tượng UserCustom để so khớp mật khẩu.
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        request.username(),
+                        request.password()
+                )
+        );
+
+        // 2. Tìm User từ Database
+        var user = repository.findByUsername(request.username()).orElseThrow();
+
+        // 3. Bọc User vào UserCustom
+        UserCustom userCustom = new UserCustom(user);
+
+        var jwtToken = jwtService.generateToken(userCustom, user.getUserId(), user.getRole().name());
+
+        return new AuthResponse(jwtToken);
+    }
 }

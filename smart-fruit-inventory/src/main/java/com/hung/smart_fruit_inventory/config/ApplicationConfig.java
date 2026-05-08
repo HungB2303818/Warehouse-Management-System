@@ -1,6 +1,7 @@
 package com.hung.smart_fruit_inventory.config;
 
 import com.hung.smart_fruit_inventory.repository.UserRepository;
+import com.hung.smart_fruit_inventory.security.user.UserCustom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,14 +22,19 @@ public class ApplicationConfig {
 
     @Bean
     public UserDetailsService userDetailsService() {
-        return username -> repository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return username -> {
+            var user = repository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+            return new UserCustom(user);
+        };
     }
 
     @Bean
-    public AuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(userDetailsService());
-        authProvider.setPasswordEncoder(passwordEncoder());
+    public AuthenticationProvider authenticationProvider(
+            UserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder
+    ) {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
+        authProvider.setPasswordEncoder(passwordEncoder);
         return authProvider;
     }
 
