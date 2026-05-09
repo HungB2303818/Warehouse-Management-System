@@ -3,8 +3,11 @@ package com.hung.smart_fruit_inventory.service;
 import com.hung.smart_fruit_inventory.dto.auth.AuthRequest;
 import com.hung.smart_fruit_inventory.dto.auth.AuthResponse;
 import com.hung.smart_fruit_inventory.dto.auth.RegisterRequest;
+import com.hung.smart_fruit_inventory.dto.user.UserResponse;
 import com.hung.smart_fruit_inventory.entity.User;
 import com.hung.smart_fruit_inventory.enums.Role;
+import com.hung.smart_fruit_inventory.enums.UserStatus;
+import com.hung.smart_fruit_inventory.mapper.UserMapper;
 import com.hung.smart_fruit_inventory.repository.UserRepository;
 import com.hung.smart_fruit_inventory.security.jwt.JwtService;
 import com.hung.smart_fruit_inventory.security.user.UserCustom;
@@ -21,19 +24,27 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final UserMapper mapper;
+    private final UserRepository userRepository;
 
     public AuthResponse register(RegisterRequest request) {
+        //0. Kiểm tra username đã tồn tại
+        if(repository.existsUserByUsername(request.username())){
+            throw new IllegalArgumentException("Username existed");
+        }
+
         // 1. Tạo Entity và lưu vào DB
-        var user = User.builder().username(request.username()).email(request.email()).passwordHash(passwordEncoder.encode(request.password())).role(Role.STAFF).build();
+        var user = User.builder().username(request.username()).email(request.email()).passwordHash(passwordEncoder.encode(request.password())).role(Role.STAFF).status(UserStatus.ACTIVE).build();
         repository.save(user);
 
         // 2. Chuyển đổi từ Entity sang UserCustom
         UserCustom userCustom = new UserCustom(user);
+        UserResponse response = mapper.toResponse(user);
 
         // 3. Tạo token từ UserCustom
         var jwtToken = jwtService.generateToken(userCustom, user.getUserId(), user.getRole().name());
 
-        return new AuthResponse(jwtToken);
+        return new AuthResponse(jwtToken, response);
     }
 
     public AuthResponse authenticate(AuthRequest request) {
@@ -52,9 +63,9 @@ public class AuthService {
 
         // 3. Bọc User vào UserCustom
         UserCustom userCustom = new UserCustom(user);
-
+        UserResponse response = mapper.toResponse(user);
         var jwtToken = jwtService.generateToken(userCustom, user.getUserId(), user.getRole().name());
 
-        return new AuthResponse(jwtToken);
+        return new AuthResponse(jwtToken,response);
     }
 }

@@ -1,3 +1,5 @@
 package com.hung.smart_fruit_inventory.dto.auth;
 
-public record AuthResponse(String token) {}
+import com.hung.smart_fruit_inventory.dto.user.UserResponse;
+
+public record AuthResponse(String token, UserResponse user) {}
