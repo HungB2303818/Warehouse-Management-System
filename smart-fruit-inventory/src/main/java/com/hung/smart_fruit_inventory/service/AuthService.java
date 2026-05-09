@@ -7,6 +7,7 @@ import com.hung.smart_fruit_inventory.dto.user.UserResponse;
 import com.hung.smart_fruit_inventory.entity.User;
 import com.hung.smart_fruit_inventory.enums.Role;
 import com.hung.smart_fruit_inventory.enums.UserStatus;
+import com.hung.smart_fruit_inventory.exception.custom.DuplicateResourceException;
 import com.hung.smart_fruit_inventory.mapper.UserMapper;
 import com.hung.smart_fruit_inventory.repository.UserRepository;
 import com.hung.smart_fruit_inventory.security.jwt.JwtService;
@@ -30,7 +31,7 @@ public class AuthService {
     public AuthResponse register(RegisterRequest request) {
         //0. Kiểm tra username đã tồn tại
         if(repository.existsUserByUsername(request.username())){
-            throw new IllegalArgumentException("Username existed");
+            throw new DuplicateResourceException("Username đã tồn tại");
         }
 
         // 1. Tạo Entity và lưu vào DB
