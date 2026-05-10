@@ -9,6 +9,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
+import java.util.List;
+
 @Mapper(
         componentModel = "spring",
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
@@ -16,5 +18,6 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 public interface SupplierMapper {
     Supplier toEntity(SupplierCreateRequest request);
     SupplierResponse toResponse(Supplier supplier);
+    List<SupplierResponse> toResponseList(List<Supplier> suppliers);
     void updateSupplier(SupplierUpdateRequest request, @MappingTarget Supplier supplier);
 }
