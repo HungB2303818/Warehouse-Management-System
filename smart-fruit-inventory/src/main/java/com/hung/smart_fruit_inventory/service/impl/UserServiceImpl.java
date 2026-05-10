@@ -1,4 +1,4 @@
-package com.hung.smart_fruit_inventory.service.Impl;
+package com.hung.smart_fruit_inventory.service.impl;
 
 
 import com.hung.smart_fruit_inventory.dto.user.UserCreateRequest;

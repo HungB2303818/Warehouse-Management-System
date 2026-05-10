@@ -2,10 +2,7 @@ package com.hung.smart_fruit_inventory.entity;
 
 import com.hung.smart_fruit_inventory.enums.Gender;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDate;
 import java.util.Date;
@@ -14,6 +11,7 @@ import java.util.Date;
 @Table(name="employees")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class Employee {

@@ -1,4 +1,4 @@
-package com.hung.smart_fruit_inventory.service.Impl;
+package com.hung.smart_fruit_inventory.service.impl;
 
 import com.hung.smart_fruit_inventory.dto.employee.EmployeeCreateRequest;
 import com.hung.smart_fruit_inventory.dto.employee.EmployeeResponse;
@@ -10,7 +10,6 @@ import com.hung.smart_fruit_inventory.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
