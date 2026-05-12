@@ -1,9 +1,11 @@
 package com.hung.smart_fruit_inventory.dto.importreceipt;
 
 import jakarta.validation.constraints.NotNull;
+import lombok.Data;
 
 import java.util.List;
 
+@Data
 public class ImportReceiptRequest {
 
     @NotNull

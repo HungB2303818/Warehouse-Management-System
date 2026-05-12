@@ -2,10 +2,12 @@ package com.hung.smart_fruit_inventory.dto.importreceipt;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+@Data
 public class ImportDetailRequest {
 
     @NotNull

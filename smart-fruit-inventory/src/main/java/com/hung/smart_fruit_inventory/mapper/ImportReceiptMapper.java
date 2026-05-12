@@ -15,18 +15,15 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 )
 public interface ImportReceiptMapper {
 
-    @Mapping(target = "employee", ignore = true)
-    @Mapping(target = "supplier", ignore = true)
-    @Mapping(target = "importId", ignore = true)
-    @Mapping(target = "totalAmount", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "employee.employeeId", source="employeeId")
+    @Mapping(target = "supplier.supplierId", source="supplierId")
     ImportReceipt toEntity(ImportReceiptRequest request);
 
     @Mapping(target = "employeeId", source = "employee.employeeId")
-    @Mapping(target = "supplierId", ignore = true)
+    @Mapping(target = "supplierId", source = "supplier.supplierId")
     ImportReceiptResponse toResponse(ImportReceipt importReceipt);
 
-    @Mapping(target = "employee", ignore = true)
-    @Mapping(target = "supplier", ignore = true)
+    @Mapping(target="employee", ignore = true)
+    @Mapping(target="supplier", ignore = true)
     void update(ImportReceiptRequest request, @MappingTarget ImportReceipt importReceipt);
 }

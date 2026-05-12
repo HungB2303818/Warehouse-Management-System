@@ -13,15 +13,16 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
 )
 public interface ImportDetailMapper {
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "importReceipt", ignore = true)
-    @Mapping(target = "product", ignore = true)
+
+    @Mapping(target = "importReceipt.importId", source="importId")
+    @Mapping(target = "product.productId", source="productId")
     @Mapping(target = "subtotal", ignore = true)
     ImportDetail toEntity(ImportDetailRequest request);
 
+    @Mapping(target = "importId", source="importReceipt.importId")
+    @Mapping(target = "productId", source = "product.productId")
     ImportDetailResponse toResponse(ImportDetail entity);
 
-    @Mapping(target = "id", ignore = true)
     @Mapping(target = "importReceipt", ignore = true)
     @Mapping(target = "product", ignore = true)
     void updateImportDetail(
