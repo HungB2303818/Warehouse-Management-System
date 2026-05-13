@@ -8,6 +8,8 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
+import java.util.List;
+
 @Mapper(
         componentModel = "spring",
         uses = {ImportDetailMapper.class},
@@ -22,6 +24,10 @@ public interface ImportReceiptMapper {
     @Mapping(target = "employeeId", source = "employee.employeeId")
     @Mapping(target = "supplierId", source = "supplier.supplierId")
     ImportReceiptResponse toResponse(ImportReceipt importReceipt);
+
+    @Mapping(target = "employeeId", source = "employee.employeeId")
+    @Mapping(target = "supplierId", source = "supplier.supplierId")
+    List<ImportReceiptResponse> toResponseList(List<ImportReceipt> importReceipts);
 
     @Mapping(target="employee", ignore = true)
     @Mapping(target="supplier", ignore = true)
