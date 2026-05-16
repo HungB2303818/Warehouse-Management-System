@@ -21,12 +21,12 @@ public interface ImportReceiptMapper {
     @Mapping(target = "supplier.supplierId", source="supplierId")
     ImportReceipt toEntity(ImportReceiptRequest request);
 
-    @Mapping(target = "employeeId", source = "employee.employeeId")
-    @Mapping(target = "supplierId", source = "supplier.supplierId")
+    @Mapping(target = "employeeName", source = "employee.fullName")
+    @Mapping(target = "supplierName", source = "supplier.supplierName")
     ImportReceiptResponse toResponse(ImportReceipt importReceipt);
 
-    @Mapping(target = "employeeId", source = "employee.employeeId")
-    @Mapping(target = "supplierId", source = "supplier.supplierId")
+    @Mapping(target = "employeeName", source = "employee.fullName")
+    @Mapping(target = "supplierName", source = "supplier.supplierName")
     List<ImportReceiptResponse> toResponseList(List<ImportReceipt> importReceipts);
 
     @Mapping(target="employee", ignore = true)

@@ -9,16 +9,15 @@ import java.time.LocalDate;
 
 @Data
 public class ImportDetailRequest {
-
-    @NotNull
-    private Long importId;
-
     @NotNull
     private Long productId;
 
     @NotNull
     @Min(1)
     private BigDecimal quantity;
+
+    @NotNull
+    private BigDecimal unitPrice;
 
     @NotNull
     private LocalDate expiryDate;

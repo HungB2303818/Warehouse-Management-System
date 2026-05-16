@@ -8,9 +8,10 @@ import java.time.LocalDate;
 @Data
 public class ImportDetailResponse {
 
-    private Long importId;
-    private Long productId;
+    private Long id;
+    private String productName;
     private BigDecimal quantity;
     private BigDecimal unitPrice;
+    private BigDecimal subtotal;
     private LocalDate expiryDate;
 }

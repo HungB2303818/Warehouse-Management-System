@@ -9,6 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -31,9 +32,8 @@ public class ImportReceipt {
     @JoinColumn(name="supplier_id", nullable = false)
     private Supplier supplier;
 
-    @OneToMany
-    @JoinColumn(name="importDetail")
-    private List<ImportDetail> details;
+    @OneToMany(mappedBy = "importReceipt", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ImportDetail> details = new ArrayList<>();
 
     @Column(name="total_amount")
     private BigDecimal totalAmount;

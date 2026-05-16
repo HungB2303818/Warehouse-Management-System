@@ -10,9 +10,9 @@ import java.util.List;
 public class ImportReceiptResponse {
 
     private Long importId;
-    private Long employeeId;
-    private Long supplierId;
-    private List<ImportDetailResponse> details;
+    private String employeeName;
+    private String supplierName;
     private BigDecimal totalAmount;
     private LocalDateTime createdAt;
+    private List<ImportDetailResponse> details;
 }

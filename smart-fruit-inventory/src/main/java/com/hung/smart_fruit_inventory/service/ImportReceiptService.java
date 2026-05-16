@@ -9,6 +9,4 @@ public interface ImportReceiptService {
     ImportReceiptResponse create(ImportReceiptRequest request);
     List<ImportReceiptResponse> getAll();
     ImportReceiptResponse getById(Long id);
-    ImportReceiptResponse update(Long id, ImportReceiptRequest request);
-    void delete(Long id);
 }

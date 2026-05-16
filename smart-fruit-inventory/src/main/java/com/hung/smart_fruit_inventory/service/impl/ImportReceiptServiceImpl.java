@@ -11,6 +11,7 @@ import com.hung.smart_fruit_inventory.repository.ImportReceiptRepository;
 import com.hung.smart_fruit_inventory.service.ImportReceiptService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -40,16 +41,4 @@ public class ImportReceiptServiceImpl implements ImportReceiptService {
         return importReceiptMapper.toResponse(receipt);
     }
 
-    public ImportReceiptResponse update(Long id, ImportReceiptRequest request){
-        ImportReceipt receipt = importReceiptRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Import receipt not found!"));
-        importReceiptMapper.update(request, receipt);
-        return importReceiptMapper.toResponse(receipt);
-    }
-
-    public void delete(Long id){
-        if(!importReceiptRepository.existsById(id)){
-            throw new ResourceNotFoundException("Import receipt not found!");
-        }
-        importReceiptRepository.deleteById(id);
-    }
 }
