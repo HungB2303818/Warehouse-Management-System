@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -23,19 +24,43 @@ public class ImportReceiptServiceImpl implements ImportReceiptService {
     private final ImportReceiptMapper importReceiptMapper;
 
     @Override
+    @Transactional
     public ImportReceiptResponse create(ImportReceiptRequest request){
+
         ImportReceipt receipt = importReceiptMapper.toEntity(request);
-        importReceiptRepository.save(receipt);
-        return importReceiptMapper.toResponse(receipt);
+
+        if(receipt.getDetails() != null && !receipt.getDetails().isEmpty()){
+            BigDecimal totalAmount = BigDecimal.ZERO;
+
+            for(ImportDetail detail : receipt.getDetails()){
+
+                BigDecimal subtotal = detail.getUnitPrice().multiply(detail.getQuantity());
+                detail.setSubtotal(subtotal);
+
+                totalAmount = totalAmount.add(subtotal);
+
+                //Thiết lập mqh 2 chiều
+                detail.setImportReceipt(receipt);
+            }
+
+            receipt.setTotalAmount(totalAmount);
+        }
+        else{
+            throw new IllegalArgumentException("Import receipt must contain atleast 1 item");
+        }
+        var savedReceipt = importReceiptRepository.save(receipt);
+        return importReceiptMapper.toResponse(savedReceipt);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ImportReceiptResponse> getAll(){
         List<ImportReceipt> receipts = importReceiptRepository.findAll();
         return importReceiptMapper.toResponseList(receipts);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ImportReceiptResponse getById(Long id){
         ImportReceipt receipt = importReceiptRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Import receipt not found!"));
         return importReceiptMapper.toResponse(receipt);
