@@ -8,6 +8,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
+import java.util.List;
+
 
 @Mapper(
         componentModel = "spring",
@@ -16,5 +18,6 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 public interface CategoryMapper {
     Category toEntity(CategoryCreateRequest request);
     CategoryResponse toResponse(Category category);
+    List<CategoryResponse> toResponseList(List<Category> categories);
     void updateCategory(CategoryUpdateRequest request, @MappingTarget Category category);
 }

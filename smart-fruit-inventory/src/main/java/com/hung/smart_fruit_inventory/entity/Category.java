@@ -1,6 +1,5 @@
 package com.hung.smart_fruit_inventory.entity;
 
-import com.hung.smart_fruit_inventory.enums.CommonStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -24,9 +23,6 @@ public class Category {
 
     @Column(nullable = false, unique = true)
     private String name;
-
-    @Enumerated(EnumType.STRING)
-    private CommonStatus status;
 
     @Column(name="created_at")
     @CreationTimestamp

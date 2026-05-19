@@ -26,18 +26,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
-    private final UserRepository repository;
+    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final UserMapper userMapper;
     private final EmployeeMapper employeeMapper;
-    private final UserRepository userRepository;
     private final EmployeeRepository employeeRepository;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if(repository.existsUserByUsername(request.username())){
+        if(userRepository.existsUserByUsername(request.username())){
             throw new DuplicateResourceException("Username đã tồn tại");
         }
 
@@ -50,7 +49,7 @@ public class AuthServiceImpl implements AuthService {
                 .status(UserStatus.ACTIVE)
                 .build();
 
-        user = repository.save(user);
+        user = userRepository.save(user);
 
         var employee = Employee.builder()
                 .fullName(request.fullName())
@@ -87,7 +86,7 @@ public class AuthServiceImpl implements AuthService {
         );
 
         // 2. Tìm User từ Database
-        var user = repository.findByUsername(request.username()).orElseThrow();
+        var user = userRepository.findByUsername(request.username()).orElseThrow();
 
         // 3. Bọc User vào UserCustom
         UserCustom userCustom = new UserCustom(user);

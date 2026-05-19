@@ -8,6 +8,6 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface CategoryRepository extends JpaRepository<Category, Long> {
-    List<Category> findCategoriesByStatus(CommonStatus status);
+public interface CategoryRepository extends JpaRepository<Category, Long>{
+    Boolean existsByName(String name);
 }
