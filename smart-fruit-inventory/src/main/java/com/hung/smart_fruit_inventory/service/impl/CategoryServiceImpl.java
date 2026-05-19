@@ -9,7 +9,6 @@ import com.hung.smart_fruit_inventory.mapper.CategoryMapper;
 import com.hung.smart_fruit_inventory.repository.CategoryRepository;
 import com.hung.smart_fruit_inventory.service.CategoryService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,7 +22,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public CategoryResponse create(CategoryCreateRequest request){
-        if(!categoryRepository.existsByName(request.getName())){
+        if(categoryRepository.existsByName(request.getName())){
             throw new DuplicateResourceException("Category already exists!");
         }
         var savedCategory = categoryRepository.save(categoryMapper.toEntity(request));
@@ -35,11 +34,13 @@ public class CategoryServiceImpl implements CategoryService {
         return categoryMapper.toResponseList(categoryRepository.findAll());
     }
 
+    @Override
     public CategoryResponse getById(Long id){
         var category = categoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("category does not exist!"));
         return categoryMapper.toResponse(category);
     }
 
+    @Override
     public CategoryResponse update(Long id, CategoryUpdateRequest request){
         var category = categoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("category does not exist!"));
         categoryMapper.updateCategory(request, category);
@@ -47,10 +48,11 @@ public class CategoryServiceImpl implements CategoryService {
         return categoryMapper.toResponse(category);
     }
 
+    @Override
     public void delete(Long id){
         if(!categoryRepository.existsById(id)){
             throw new ResourceNotFoundException("category does not exist");
         }
-        categoryRepository.existsById(id);
+        categoryRepository.deleteById(id);
     }
 }

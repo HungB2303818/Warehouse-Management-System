@@ -34,6 +34,7 @@ public class AuthServiceImpl implements AuthService {
     private final EmployeeMapper employeeMapper;
     private final EmployeeRepository employeeRepository;
 
+    @Override
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         if(userRepository.existsUserByUsername(request.username())){
@@ -74,6 +75,7 @@ public class AuthServiceImpl implements AuthService {
         return new AuthResponse(jwtToken, response);
     }
 
+    @Override
     public AuthResponse authenticate(AuthRequest request) {
         // 1. Xác thực thông qua AuthenticationManager
         // Manager sẽ tự động gọi UserDetailsService.loadUserByUsername()

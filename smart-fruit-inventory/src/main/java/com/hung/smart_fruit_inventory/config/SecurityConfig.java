@@ -25,6 +25,7 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll() // Cho phép đăng ký/đăng nhập không cần Token
+                    .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated() // Mọi endpoint khác (ví dụ EmployeeController) bắt buộc phải có Token
             )
             .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

@@ -5,6 +5,7 @@ import com.hung.smart_fruit_inventory.enums.Unit;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -35,6 +36,10 @@ public class Product {
     @Column(name="created_at")
     @CreationTimestamp
     private LocalDateTime createdAt;
+
+    @Column(name="updated_at")
+    @UpdateTimestamp // Tự động cập nhật thời gian khi modify record
+    private LocalDateTime updatedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="category_id")
