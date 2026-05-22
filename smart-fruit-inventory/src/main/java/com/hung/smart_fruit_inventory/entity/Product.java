@@ -38,7 +38,7 @@ public class Product {
     private LocalDateTime createdAt;
 
     @Column(name="updated_at")
-    @UpdateTimestamp // Tự động cập nhật thời gian khi modify record
+    @UpdateTimestamp
     private LocalDateTime updatedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
