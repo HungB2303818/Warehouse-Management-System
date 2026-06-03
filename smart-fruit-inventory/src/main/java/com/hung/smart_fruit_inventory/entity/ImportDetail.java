@@ -20,16 +20,18 @@ public class ImportDetail {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="import_id", nullable = false)
     private ImportReceipt importReceipt;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="product_id", nullable = false)
     private Product product;
 
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal quantity;
 
+    @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal subtotal;
 
     @Column(name="unit_price", nullable = false)

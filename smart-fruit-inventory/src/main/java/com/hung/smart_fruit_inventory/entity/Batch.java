@@ -20,16 +20,22 @@ public class Batch {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name="batch_number")
+    @Column(name="batch_number", nullable = false, unique = true)
     private String batchNumber;
 
+    @Column(name="import_date")
     private LocalDate importDate;
 
+    @Column(name="expiry_date")
     private LocalDate expiryDate;
 
     private BigDecimal quantity;
 
-    @OneToOne
-    @JoinColumn(name="id", nullable = false)
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name="import_detail_id", nullable = false)
     private ImportDetail importDetail;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id", nullable = false)
+    private Product product;
 }
