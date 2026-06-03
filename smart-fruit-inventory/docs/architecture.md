@@ -1,230 +1,516 @@
-# Architecture — Smart Fruit Inventory
+# Architecture
 
-## Overview
+## 1. System Overview
 
-Smart Fruit Inventory là hệ thống quản lý kho hàng trái cây, xử lý toàn bộ vòng đời của hàng hóa từ nhập kho, quản lý lô hàng (batch), đến xuất kho. Hệ thống theo dõi tồn kho theo lô (batch tracking) để đảm bảo nguyên tắc FEFO (First Expired, First Out).
+Smart Fruit Inventory là hệ thống quản lý nhập xuất trái cây được xây dựng dưới dạng RESTful API.
 
-Kiến trúc: **Layered Architecture** (Controller → Service → Repository).
+Hệ thống hỗ trợ:
 
----
+* Quản lý danh mục sản phẩm
+* Quản lý sản phẩm
+* Quản lý nhà cung cấp
+* Quản lý khách hàng
+* Quản lý nhân viên
+* Quản lý tài khoản người dùng
+* Quản lý phiếu nhập
+* Quản lý phiếu xuất
+* Quản lý lô hàng (Batch)
+* Quản lý tồn kho
+* Xác thực và phân quyền người dùng
 
-## Tech Stack
-
-| Thành phần       | Công nghệ                        |
-|------------------|----------------------------------|
-| Language         | Java 21                          |
-| Framework        | Spring Boot 3.x                  |
-| ORM              | Spring Data JPA / Hibernate      |
-| Database         | MySQL / PostgreSQL                |
-| Security         | Spring Security + JWT            |
-| Build tool       | Maven                            |
-| Mapping          | MapStruct (`mapper/`)            |
-
----
-
-## Package Structure
-
-```
-com.hung.smart_fruit_inventory/
-├── config/         ← Cấu hình Spring (Security, CORS, Bean...)
-├── controller/     ← REST API, nhận và trả HTTP request
-├── dto/            ← Request / Response objects
-├── entity/         ← JPA Entity, map với database table
-├── enums/          ← Enum dùng chung (Unit, ProductStatus, BatchStatus...)
-├── exception/      ← Custom exception, GlobalExceptionHandler
-├── mapper/         ← MapStruct mapper (Entity ↔ DTO)
-├── repository/     ← Spring Data JPA Repository
-├── security/       ← JWT filter, UserDetailsService, auth config
-└── service/        ← Business logic, transaction management
-```
+Mục tiêu của hệ thống là số hóa quy trình nhập xuất kho trái cây, theo dõi tồn kho và hỗ trợ quản lý lô hàng theo hạn sử dụng.
 
 ---
 
-## Domain Model
+# 2. Technology Stack
 
-### Entities và quan hệ
+## Backend Framework
 
-```
-Supplier ──(1:N)──► ImportReceipt ──(1:N)──► ImportDetail ──(1:1)──► Batch
-                                                   │                     │
-                                                   └──(N:1)──► Product ◄─┘
-                                                                  │
-                                              Category ──(1:N)──► │
-                                              
-Customer ──(1:N)──► ExportReceipt ──(1:N)──► ExportDetail
-                                                   │
-                                                   └──(N:1)──► Product
-                                                   └──(N:1)──► Batch
+* Java 21
+* Spring Boot 4
 
-Employee ──────────► ImportReceipt / ExportReceipt (người tạo phiếu)
-User ──────────────► Employee (tài khoản đăng nhập)
-```
+## Data Access
 
-### Mô tả Entity chính
-
-**`Product`** — sản phẩm (táo, chuối, ...). Lưu tồn kho tổng (`stockQuantity`), thuộc một `Category`, có trạng thái `ProductStatus`.
-
-**`ImportReceipt`** — phiếu nhập kho từ một `Supplier`. Một phiếu có nhiều dòng chi tiết.
-
-**`ImportDetail`** — một dòng trong phiếu nhập: sản phẩm nào, số lượng bao nhiêu, đơn giá, hạn sử dụng. Mỗi `ImportDetail` sinh ra đúng **một** `Batch`.
-
-**`Batch`** — lô hàng vật lý. Gắn với một `Product` và một `ImportDetail`. Lưu `remainingQuantity` (tồn còn lại) và `BatchStatus` (ACTIVE / EXPIRED / DEPLETED). Đây là đơn vị để thực hiện FEFO khi xuất hàng.
-
-**`ExportReceipt`** — phiếu xuất kho cho `Customer`.
-
-**`ExportDetail`** — một dòng trong phiếu xuất: xuất từ `Batch` nào, sản phẩm nào, số lượng bao nhiêu.
-
----
-
-## Layered Architecture
-
-```
-┌─────────────────────────────────────────┐
-│             HTTP Request                │
-└──────────────────┬──────────────────────┘
-                   │
-┌──────────────────▼──────────────────────┐
-│           Controller Layer              │
-│  - Nhận request, validate input cơ bản  │
-│  - Gọi Service, trả về ResponseEntity   │
-│  - Dùng DTO (không expose Entity)       │
-└──────────────────┬──────────────────────┘
-                   │
-┌──────────────────▼──────────────────────┐
-│            Service Layer                │
-│  - Business logic, business rule        │
-│  - Quản lý @Transactional               │
-│  - Dùng Mapper để convert Entity ↔ DTO  │
-└──────────────────┬──────────────────────┘
-                   │
-┌──────────────────▼──────────────────────┐
-│          Repository Layer               │
-│  - Spring Data JPA                      │
-│  - Custom JPQL / Native query           │
-└──────────────────┬──────────────────────┘
-                   │
-┌──────────────────▼──────────────────────┐
-│             Database                    │
-│  - MySQL / PostgreSQL                   │
-└─────────────────────────────────────────┘
-```
-
----
+* Spring Data JPA
+* Hibernate ORM
+* MySQL
 
 ## Security
 
-Xác thực theo cơ chế **JWT stateless**:
+* Spring Security
+* JWT Authentication
 
-1. Client gửi `POST /auth/login` với username/password.
-2. Server xác thực qua `UserDetailsService`, trả về JWT token.
-3. Các request tiếp theo đính kèm `Authorization: Bearer <token>`.
-4. `JwtAuthenticationFilter` (trong `security/`) kiểm tra token trước khi vào Controller.
+## Validation
 
-`User` liên kết với `Employee` để phân biệt tài khoản hệ thống và thông tin nhân viên thực tế.
+* Jakarta Bean Validation
 
----
+## Object Mapping
 
-## Luồng nghiệp vụ chính
+* MapStruct
 
-### Nhập kho
+## Utility
 
-```
-POST /import-receipts
-  → ImportReceiptController
-  → ImportReceiptService
-      ├── Tạo ImportReceipt (gắn Supplier, Employee)
-      ├── Với mỗi dòng trong request:
-      │     ├── Tạo ImportDetail (product, quantity, unitPrice, expiryDate)
-      │     ├── Tạo Batch tương ứng (batchNumber, remainingQuantity = quantity)
-      │     └── Cộng quantity vào Product.stockQuantity
-      └── Lưu tất cả trong một @Transactional
-```
-
-### Xuất kho (FEFO)
-
-```
-POST /export-receipts
-  → ExportReceiptController
-  → ExportReceiptService
-      ├── Tạo ExportReceipt (gắn Customer, Employee)
-      ├── Với mỗi sản phẩm cần xuất:
-      │     ├── Query Batch theo product, status = ACTIVE
-      │     │   ORDER BY expiryDate ASC  ← FEFO
-      │     ├── Trừ dần remainingQuantity từng Batch
-      │     ├── Cập nhật BatchStatus → DEPLETED nếu hết
-      │     ├── Tạo ExportDetail (batch, product, quantity)
-      │     └── Trừ Product.stockQuantity
-      └── Lưu tất cả trong một @Transactional
-```
+* Lombok
 
 ---
 
-## Quy ước code
+# 3. Architectural Style
 
-**Controller** — không chứa logic, chỉ delegate xuống Service:
-```java
-@PostMapping
-public ResponseEntity<ImportReceiptResponse> create(
-        @Valid @RequestBody CreateImportReceiptRequest request) {
-    return ResponseEntity.ok(importReceiptService.create(request));
+Hệ thống áp dụng kiến trúc phân tầng (Layered Architecture).
+
+Request Flow:
+
+Client
+↓
+Controller
+↓
+Service
+↓
+Repository
+↓
+Database
+
+Mỗi tầng chỉ được phép giao tiếp với tầng bên dưới.
+
+---
+
+# 4. Layer Responsibilities
+
+## Controller Layer
+
+Package:
+
+controller
+
+Nhiệm vụ:
+
+* Tiếp nhận HTTP Request
+* Validate dữ liệu đầu vào
+* Chuyển request đến Service
+* Trả HTTP Response
+
+Không chứa:
+
+* Business Logic
+* Database Query
+* Transaction Logic
+
+Ví dụ:
+
+* ProductController
+* SupplierController
+* ImportReceiptController
+* ExportReceiptController
+
+---
+
+## Service Layer
+
+Package:
+
+service
+
+Nhiệm vụ:
+
+* Xử lý nghiệp vụ
+* Điều phối nhiều repository
+* Kiểm tra điều kiện nghiệp vụ
+* Quản lý transaction
+
+Ví dụ:
+
+* Kiểm tra tồn kho trước khi xuất hàng
+* Tạo batch khi nhập hàng
+* Tính tổng tiền phiếu nhập
+* Tính tổng tiền phiếu xuất
+
+---
+
+## Repository Layer
+
+Package:
+
+repository
+
+Nhiệm vụ:
+
+* Truy cập cơ sở dữ liệu
+* Thực hiện CRUD
+* Truy vấn dữ liệu bằng JPA
+
+Không chứa:
+
+* Business Logic
+* Validation Logic
+
+---
+
+## Database Layer
+
+MySQL được sử dụng làm hệ quản trị cơ sở dữ liệu chính.
+
+Dữ liệu được tổ chức theo các nhóm:
+
+* Product Management
+* Supplier Management
+* Customer Management
+* User Management
+* Inventory Management
+* Import Management
+* Export Management
+
+---
+
+# 5. Package Structure
+
+Dự án hiện tại sử dụng Layer-Based Package Structure.
+
+com.hung.smart_fruit_inventory
+
+├── config
+├── controller
+├── dto
+├── entity
+├── enums
+├── exception
+├── mapper
+├── repository
+├── security
+├── service
+└── util
+
+---
+
+## config
+
+Chứa các lớp cấu hình hệ thống.
+
+Ví dụ:
+
+* Security Configuration
+* Bean Configuration
+* CORS Configuration
+
+---
+
+## controller
+
+Chứa các REST Controller.
+
+Mỗi controller chịu trách nhiệm tiếp nhận request từ client và gọi service tương ứng.
+
+---
+
+## dto
+
+Chứa các đối tượng truyền dữ liệu.
+
+Bao gồm:
+
+* Request DTO
+* Response DTO
+
+DTO được sử dụng để tách biệt API Model và Entity Model.
+
+---
+
+## entity
+
+Chứa các JPA Entity ánh xạ tới database.
+
+Ví dụ:
+
+* Product
+* Category
+* Supplier
+* Customer
+* Batch
+* ImportReceipt
+* ExportReceipt
+
+---
+
+## enums
+
+Chứa các kiểu enum được sử dụng trong hệ thống.
+
+Ví dụ:
+
+* UserRole
+* ProductStatus
+* CustomerType
+
+---
+
+## exception
+
+Chứa các Custom Exception và Global Exception Handler.
+
+Mục tiêu:
+
+* Chuẩn hóa response lỗi
+* Tách biệt xử lý lỗi khỏi business logic
+
+---
+
+## mapper
+
+Chứa các MapStruct Mapper.
+
+Nhiệm vụ:
+
+* Entity → DTO
+* DTO → Entity
+
+---
+
+## repository
+
+Chứa các Spring Data JPA Repository.
+
+Ví dụ:
+
+* ProductRepository
+* BatchRepository
+* SupplierRepository
+
+---
+
+## security
+
+Chứa các thành phần liên quan đến xác thực và phân quyền.
+
+Ví dụ:
+
+* JwtAuthenticationFilter
+* JwtService
+* SecurityConfig
+* CustomUserDetailsService
+
+---
+
+## service
+
+Chứa toàn bộ business logic của hệ thống.
+
+Đây là tầng quan trọng nhất trong ứng dụng.
+
+---
+
+## util
+
+Chứa các lớp tiện ích dùng chung.
+
+Ví dụ:
+
+* Date Utilities
+* String Utilities
+
+---
+
+# 6. Security Architecture
+
+Hệ thống sử dụng JWT Authentication.
+
+Authentication Flow:
+
+User Login
+↓
+Spring Security Authentication
+↓
+Generate JWT
+↓
+Return Access Token
+
+Request Processing:
+
+Request
+↓
+JWT Filter
+↓
+Validate Token
+↓
+Set Security Context
+↓
+Controller
+
+Nguyên tắc:
+
+* Mọi API được bảo vệ bởi Spring Security
+* Chỉ người dùng đã xác thực mới được truy cập tài nguyên được cấp quyền
+
+---
+
+# 7. DTO Mapping Strategy
+
+MapStruct được sử dụng để chuyển đổi dữ liệu giữa Entity và DTO.
+
+Nguyên tắc:
+
+Controller
+↕
+DTO
+
+Service
+↕
+Entity
+
+Repository
+↕
+Entity
+
+Không trả Entity trực tiếp cho client.
+
+Lợi ích:
+
+* Giảm coupling
+* Kiểm soát dữ liệu trả về
+* Tăng tính bảo mật
+
+---
+
+# 8. Transaction Management
+
+Các nghiệp vụ thay đổi dữ liệu phải được thực hiện trong transaction.
+
+Ví dụ:
+
+Tạo phiếu nhập:
+
+1. Tạo ImportReceipt
+2. Tạo ImportDetail
+3. Tạo Batch
+4. Cập nhật tồn kho
+
+Nếu bất kỳ bước nào thất bại:
+
+→ Rollback toàn bộ transaction.
+
+---
+
+# 9. Inventory Architecture
+
+Tồn kho được quản lý dựa trên Product và Batch.
+
+Batch chứa:
+
+* Mã lô hàng
+* Ngày nhập
+* Ngày hết hạn
+* Số lượng hiện tại
+
+Mục đích:
+
+* Theo dõi tồn kho
+* Kiểm soát hạn sử dụng
+* Hỗ trợ xuất kho FIFO
+
+---
+
+# 10. Error Handling
+
+Hệ thống sử dụng Global Exception Handler.
+
+Các loại lỗi phổ biến:
+
+* ResourceNotFoundException
+* ValidationException
+* BusinessException
+* AuthenticationException
+* AccessDeniedException
+
+Response Format:
+
+{
+"success": false,
+"message": "Product not found"
 }
-```
-
-**Service** — đặt `@Transactional` ở method, không ở class:
-```java
-@Transactional
-public ImportReceiptResponse create(CreateImportReceiptRequest request) { ... }
-```
-
-**Repository** — dùng method name query khi đơn giản, JPQL khi phức tạp:
-```java
-// FEFO query
-List<Batch> findByProductAndStatusOrderByExpiryDateAsc(Product product, BatchStatus status);
-```
-
-**DTO** — tách riêng request và response, không dùng Entity làm response:
-```
-dto/
-├── request/
-│   ├── CreateImportReceiptRequest.java
-│   └── CreateExportReceiptRequest.java
-└── response/
-    ├── ImportReceiptResponse.java
-    └── BatchResponse.java
-```
-
-**Mapper** — dùng MapStruct, không map thủ công trong Service:
-```java
-@Mapper(componentModel = "spring")
-public interface BatchMapper {
-    BatchResponse toResponse(Batch batch);
-    Batch toEntity(CreateBatchRequest request);
-}
-```
 
 ---
 
-## Cấu trúc bảng chính (tóm tắt)
+# 11. Design Principles
 
-| Table             | Khóa ngoại chính                              |
-|-------------------|-----------------------------------------------|
-| `products`        | `category_id`                                 |
-| `import_receipts` | `supplier_id`, `employee_id`                  |
-| `import_details`  | `import_id`, `product_id`                     |
-| `batches`         | `import_detail_id`, `product_id`              |
-| `export_receipts` | `customer_id`, `employee_id`                  |
-| `export_details`  | `export_id`, `product_id`, `batch_id`         |
-| `users`           | `employee_id`                                 |
+## Single Responsibility Principle
+
+Mỗi class chỉ có một trách nhiệm chính.
 
 ---
 
-## Các quyết định thiết kế
+## Dependency Injection
 
-**Tại sao `Batch` có FK trực tiếp vào `Product`?**
-Để query FEFO không cần join qua `ImportDetail`. Batch được truy vấn thường xuyên khi xuất hàng, join thêm một bảng sẽ ảnh hưởng hiệu năng.
+Sử dụng Constructor Injection.
 
-**Tại sao `ImportDetail` và `Batch` là `@OneToOne`?**
-Một dòng nhập hàng (ImportDetail) xác định đầy đủ thông tin để tạo đúng một lô vật lý (Batch): sản phẩm, số lượng, hạn sử dụng. Không có trường hợp một dòng nhập tạo ra nhiều lô khác nhau.
+Không sử dụng Field Injection.
 
-**Tại sao giữ `stockQuantity` trên `Product`?**
-Tránh phải `SUM(remainingQuantity)` từ `Batch` mỗi khi cần kiểm tra tồn kho. Đây là denormalization có chủ ý để tối ưu read, đổi lại phải đảm bảo cập nhật đồng bộ trong cùng transaction khi nhập/xuất.
+---
+
+## Separation of Concerns
+
+Controller:
+
+* HTTP Layer
+
+Service:
+
+* Business Logic
+
+Repository:
+
+* Data Access
+
+---
+
+## DTO First
+
+Không expose Entity trực tiếp cho client.
+
+---
+
+## Thin Controller
+
+Controller chỉ xử lý request và response.
+
+Business Logic phải nằm trong Service.
+
+---
+
+# 12. Layer Dependency Rules
+
+Được phép:
+
+Controller
+→ Service
+
+Service
+→ Repository
+
+Repository
+→ Database
+
+Không được phép:
+
+Controller → Repository
+
+Repository → Service
+
+Entity → Repository
+
+Entity → Service
+
+Mapper → Repository
+
+---
+
+# 13. Future Improvements
+
+Các hướng mở rộng trong tương lai:
+
+* Refresh Token
+* Audit Logging
+* Swagger/OpenAPI
+* Dashboard thống kê
+* Báo cáo doanh thu
+* Quản lý nhiều kho
+* Quản lý barcode
+* Tích hợp AWS S3 cho hình ảnh sản phẩm
+* Caching bằng Redis

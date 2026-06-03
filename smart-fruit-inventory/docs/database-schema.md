@@ -1,476 +1,245 @@
-# Database Schema Documentation
+# Database Schema
 
 ## Overview
 
-Hệ thống quản lý nhập/xuất hàng hóa bao gồm các module: nhà cung cấp, nhân viên, khách hàng, sản phẩm, danh mục, phiếu nhập, phiếu xuất và lô hàng.
+Hệ thống quản lý nhập xuất trái cây cho phép:
+
+* Quản lý sản phẩm và danh mục.
+* Quản lý nhà cung cấp.
+* Quản lý khách hàng.
+* Quản lý nhân viên và tài khoản hệ thống.
+* Quản lý phiếu nhập.
+* Quản lý phiếu xuất.
+* Theo dõi lô hàng (Batch) phục vụ FIFO và quản lý hạn sử dụng.
 
 ---
 
-## Entity Relationship Summary
+# Entity Relationship
 
-```
-suppliers ─────────────── import_receipts ──────── import_details ──── batches
-                               │                        │
-employees ─────────────────────┤                        └──── products ──── categories
-                               │                        │
-users ──────── employees       └──── export_receipts ── export_details
-                                          │
-customers ────────────────────────────────┘
-```
+## Category
 
----
+Lưu danh mục sản phẩm.
 
-## Tables
+| Field       | Type     |
+| ----------- | -------- |
+| category_id | BIGINT   |
+| name        | VARCHAR  |
+| created_at  | DATETIME |
 
-### 1. `suppliers` — Nhà cung cấp
+Relationship:
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `supplier_id` | INT | PRIMARY KEY | Mã nhà cung cấp |
-| `supplier_name` | VARCHAR | NOT NULL | Tên nhà cung cấp |
-| `address` | VARCHAR | | Địa chỉ |
-| `email` | VARCHAR | | Email liên hệ |
-| `phone` | VARCHAR | | Số điện thoại |
-| `status` | VARCHAR | | Trạng thái (active/inactive) |
-
-```java
-@Entity
-@Table(name = "suppliers")
-public class Supplier {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer supplierId;
-
-    @Column(nullable = false)
-    private String supplierName;
-
-    private String address;
-    private String email;
-    private String phone;
-    private String status;
-
-    @OneToMany(mappedBy = "supplier")
-    private List<ImportReceipt> importReceipts;
-}
-```
+* One Category has many Products.
 
 ---
 
-### 2. `users` — Tài khoản người dùng
+## Product
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `user_id` | INT | PRIMARY KEY | Mã người dùng |
-| `username` | VARCHAR | NOT NULL, UNIQUE | Tên đăng nhập |
-| `email` | VARCHAR | NOT NULL, UNIQUE | Email |
-| `password_hash` | VARCHAR | NOT NULL | Mật khẩu đã mã hóa |
-| `role` | VARCHAR | NOT NULL | Vai trò (admin/staff/...) |
-| `status` | VARCHAR | | Trạng thái tài khoản |
-| `created_at` | DATETIME | | Thời gian tạo |
+Lưu thông tin trái cây.
 
-```java
-@Entity
-@Table(name = "users")
-public class User {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer userId;
+| Field          | Type     |
+| -------------- | -------- |
+| product_id     | BIGINT   |
+| category_id    | BIGINT   |
+| name           | VARCHAR  |
+| unit           | ENUM     |
+| stock_quantity | DECIMAL  |
+| status         | ENUM     |
+| created_at     | DATETIME |
+| updated_at     | DATETIME |
 
-    @Column(nullable = false, unique = true)
-    private String username;
+Relationship:
 
-    @Column(nullable = false, unique = true)
-    private String email;
-
-    @Column(nullable = false)
-    private String passwordHash;
-
-    private String role;
-    private String status;
-
-    @CreatedDate
-    private LocalDateTime createdAt;
-
-    @OneToOne(mappedBy = "user")
-    private Employee employee;
-}
-```
+* Belongs to one Category.
+* Appears in many ImportDetails.
+* Appears in many ExportDetails.
+* Has many Batches.
 
 ---
 
-### 3. `employees` — Nhân viên
+## Supplier
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `employee_id` | INT | PRIMARY KEY | Mã nhân viên |
-| `user_id` | INT | FOREIGN KEY → users | Tài khoản liên kết |
-| `fullname` | VARCHAR | NOT NULL | Họ và tên |
-| `birthdate` | DATE | | Ngày sinh |
-| `gender` | VARCHAR | | Giới tính |
-| `address` | VARCHAR | | Địa chỉ |
-| `phone` | VARCHAR | | Số điện thoại |
+Lưu thông tin nhà cung cấp.
 
-```java
-@Entity
-@Table(name = "employees")
-public class Employee {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer employeeId;
+| Field         | Type    |
+| ------------- | ------- |
+| supplier_id   | BIGINT  |
+| supplier_name | VARCHAR |
+| email         | VARCHAR |
+| phone         | VARCHAR |
+| address       | VARCHAR |
+| status        | ENUM    |
 
-    @OneToOne
-    @JoinColumn(name = "user_id")
-    private User user;
+Relationship:
 
-    @Column(nullable = false)
-    private String fullname;
-
-    private LocalDate birthdate;
-    private String gender;
-    private String address;
-    private String phone;
-}
-```
+* One Supplier has many ImportReceipts.
 
 ---
 
-### 4. `customers` — Khách hàng
+## Customer
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `customer_id` | INT | PRIMARY KEY | Mã khách hàng |
-| `business_name` | VARCHAR | | Tên doanh nghiệp |
-| `contact_person` | VARCHAR | | Người liên hệ |
-| `customer_type` | VARCHAR | | Loại khách hàng |
-| `address` | VARCHAR | | Địa chỉ |
-| `email` | VARCHAR | | Email |
-| `phone` | VARCHAR | | Số điện thoại |
-| `status` | VARCHAR | | Trạng thái |
-| `created_at` | DATETIME | | Thời gian tạo |
+Lưu thông tin khách hàng.
 
-```java
-@Entity
-@Table(name = "customers")
-public class Customer {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer customerId;
+| Field          | Type     |
+| -------------- | -------- |
+| customer_id    | BIGINT   |
+| business_name  | VARCHAR  |
+| contact_person | VARCHAR  |
+| email          | VARCHAR  |
+| phone          | VARCHAR  |
+| address        | VARCHAR  |
+| customer_type  | ENUM     |
+| status         | ENUM     |
+| created_at     | DATETIME |
 
-    private String businessName;
-    private String contactPerson;
-    private String customerType;
-    private String address;
-    private String email;
-    private String phone;
-    private String status;
+Relationship:
 
-    @CreatedDate
-    private LocalDateTime createdAt;
-
-    @OneToMany(mappedBy = "customer")
-    private List<ExportReceipt> exportReceipts;
-}
-```
+* One Customer has many ExportReceipts.
 
 ---
 
-### 5. `categories` — Danh mục sản phẩm
+## User
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `category_id` | INT | PRIMARY KEY | Mã danh mục |
-| `name` | VARCHAR | NOT NULL | Tên danh mục |
-| `status` | VARCHAR | | Trạng thái |
-| `created_at` | DATETIME | | Thời gian tạo |
+Tài khoản đăng nhập hệ thống.
 
-```java
-@Entity
-@Table(name = "categories")
-public class Category {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer categoryId;
+| Field         | Type     |
+| ------------- | -------- |
+| user_id       | BIGINT   |
+| username      | VARCHAR  |
+| email         | VARCHAR  |
+| password_hash | VARCHAR  |
+| role          | ENUM     |
+| status        | ENUM     |
+| created_at    | DATETIME |
 
-    @Column(nullable = false)
-    private String name;
+Relationship:
 
-    private String status;
-
-    @CreatedDate
-    private LocalDateTime createdAt;
-
-    @OneToMany(mappedBy = "category")
-    private List<Product> products;
-}
-```
+* One User belongs to one Employee.
 
 ---
 
-### 6. `products` — Sản phẩm
+## Employee
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `product_id` | INT | PRIMARY KEY | Mã sản phẩm |
-| `category_id` | INT | FOREIGN KEY → categories | Danh mục |
-| `name` | VARCHAR | NOT NULL | Tên sản phẩm |
-| `unit` | VARCHAR | | Đơn vị tính |
-| `stock_quantity` | INT | DEFAULT 0 | Số lượng tồn kho |
-| `status` | VARCHAR | | Trạng thái |
-| `created_at` | DATETIME | | Thời gian tạo |
-| `updated_at` | DATETIME | | Thời gian cập nhật |
+Thông tin nhân viên.
 
-```java
-@Entity
-@Table(name = "products")
-public class Product {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer productId;
+| Field       | Type    |
+| ----------- | ------- |
+| employee_id | BIGINT  |
+| user_id     | BIGINT  |
+| fullname    | VARCHAR |
+| phone       | VARCHAR |
+| address     | VARCHAR |
+| birthdate   | DATE    |
+| gender      | ENUM    |
 
-    @ManyToOne
-    @JoinColumn(name = "category_id")
-    private Category category;
+Relationship:
 
-    @Column(nullable = false)
-    private String name;
-
-    private String unit;
-
-    @Column(columnDefinition = "INT DEFAULT 0")
-    private Integer stockQuantity;
-
-    private String status;
-
-    @CreatedDate
-    private LocalDateTime createdAt;
-
-    @LastModifiedDate
-    private LocalDateTime updatedAt;
-}
-```
+* One Employee creates many ImportReceipts.
+* One Employee creates many ExportReceipts.
 
 ---
 
-### 7. `import_receipts` — Phiếu nhập hàng
+## ImportReceipt
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `import_id` | INT | PRIMARY KEY | Mã phiếu nhập |
-| `supplier_id` | INT | FOREIGN KEY → suppliers | Nhà cung cấp |
-| `employee_id` | INT | FOREIGN KEY → employees | Nhân viên xử lý |
-| `total_amount` | DECIMAL | NOT NULL | Tổng giá trị |
-| `created_at` | DATETIME | | Ngày nhập |
+Phiếu nhập hàng.
 
-```java
-@Entity
-@Table(name = "import_receipts")
-public class ImportReceipt {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer importId;
+| Field        | Type     |
+| ------------ | -------- |
+| import_id    | BIGINT   |
+| supplier_id  | BIGINT   |
+| employee_id  | BIGINT   |
+| created_at   | DATETIME |
+| total_amount | DECIMAL  |
 
-    @ManyToOne
-    @JoinColumn(name = "supplier_id")
-    private Supplier supplier;
+Relationship:
 
-    @ManyToOne
-    @JoinColumn(name = "employee_id")
-    private Employee employee;
-
-    @Column(nullable = false)
-    private BigDecimal totalAmount;
-
-    @CreatedDate
-    private LocalDateTime createdAt;
-
-    @OneToMany(mappedBy = "importReceipt")
-    private List<ImportDetail> importDetails;
-}
-```
+* Belongs to one Supplier.
+* Created by one Employee.
+* Has many ImportDetails.
 
 ---
 
-### 8. `import_details` — Chi tiết phiếu nhập
+## ImportDetail
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `id` | INT | PRIMARY KEY | Mã chi tiết |
-| `import_id` | INT | FOREIGN KEY → import_receipts | Phiếu nhập |
-| `product_id` | INT | FOREIGN KEY → products | Sản phẩm |
-| `quantity` | INT | NOT NULL | Số lượng |
-| `unit_price` | DECIMAL | NOT NULL | Đơn giá |
-| `subtotal` | DECIMAL | NOT NULL | Thành tiền |
-| `expiry_date` | DATE | | Hạn sử dụng |
-| `import_detail` | INT | | Tham chiếu chi tiết |
+Chi tiết sản phẩm nhập.
 
-```java
-@Entity
-@Table(name = "import_details")
-public class ImportDetail {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
+| Field       | Type    |
+| ----------- | ------- |
+| id          | BIGINT  |
+| import_id   | BIGINT  |
+| product_id  | BIGINT  |
+| quantity    | DECIMAL |
+| unit_price  | DECIMAL |
+| subtotal    | DECIMAL |
+| expiry_date | DATE    |
 
-    @ManyToOne
-    @JoinColumn(name = "import_id")
-    private ImportReceipt importReceipt;
+Relationship:
 
-    @ManyToOne
-    @JoinColumn(name = "product_id")
-    private Product product;
-
-    @Column(nullable = false)
-    private Integer quantity;
-
-    @Column(nullable = false)
-    private BigDecimal unitPrice;
-
-    @Column(nullable = false)
-    private BigDecimal subtotal;
-
-    private LocalDate expiryDate;
-
-    @OneToMany(mappedBy = "importDetail")
-    private List<Batch> batches;
-}
-```
+* Belongs to one ImportReceipt.
+* References one Product.
+* Generates one or more Batches.
 
 ---
 
-### 9. `batches` — Lô hàng
+## Batch
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `id` | INT | PRIMARY KEY | Mã lô hàng |
-| `import_detail_id` | INT | FOREIGN KEY → import_details | Chi tiết nhập |
-| `product_id` | INT | FOREIGN KEY → products | Sản phẩm |
-| `batch_number` | VARCHAR | NOT NULL | Số lô |
-| `quantity` | INT | NOT NULL | Số lượng |
-| `import_date` | DATETIME | | Ngày nhập |
-| `expiry_date` | DATETIME | | Hạn sử dụng |
+Lô hàng nhập kho.
 
-```java
-@Entity
-@Table(name = "batches")
-public class Batch {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
+| Field            | Type    |
+| ---------------- | ------- |
+| id               | BIGINT  |
+| import_detail_id | BIGINT  |
+| product_id       | BIGINT  |
+| batch_number     | VARCHAR |
+| import_date      | DATE    |
+| expiry_date      | DATE    |
+| quantity         | DECIMAL |
 
-    @ManyToOne
-    @JoinColumn(name = "import_detail_id")
-    private ImportDetail importDetail;
+Relationship:
 
-    @ManyToOne
-    @JoinColumn(name = "product_id")
-    private Product product;
+* Belongs to one ImportDetail.
+* Belongs to one Product.
 
-    @Column(nullable = false)
-    private String batchNumber;
+Purpose:
 
-    @Column(nullable = false)
-    private Integer quantity;
-
-    private LocalDateTime importDate;
-    private LocalDateTime expiryDate;
-}
-```
+* FIFO inventory management.
+* Expiration tracking.
 
 ---
 
-### 10. `export_receipts` — Phiếu xuất hàng
+## ExportReceipt
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `export_id` | INT | PRIMARY KEY | Mã phiếu xuất |
-| `customer_id` | INT | FOREIGN KEY → customers | Khách hàng |
-| `employee_id` | INT | FOREIGN KEY → employees | Nhân viên xử lý |
-| `total_amount` | DECIMAL | NOT NULL | Tổng giá trị |
-| `created_at` | DATETIME | | Ngày xuất |
+Phiếu xuất hàng.
 
-```java
-@Entity
-@Table(name = "export_receipts")
-public class ExportReceipt {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer exportId;
+| Field        | Type     |
+| ------------ | -------- |
+| export_id    | BIGINT   |
+| customer_id  | BIGINT   |
+| employee_id  | BIGINT   |
+| created_at   | DATETIME |
+| total_amount | DECIMAL  |
 
-    @ManyToOne
-    @JoinColumn(name = "customer_id")
-    private Customer customer;
+Relationship:
 
-    @ManyToOne
-    @JoinColumn(name = "employee_id")
-    private Employee employee;
-
-    @Column(nullable = false)
-    private BigDecimal totalAmount;
-
-    @CreatedDate
-    private LocalDateTime createdAt;
-
-    @OneToMany(mappedBy = "exportReceipt")
-    private List<ExportDetail> exportDetails;
-}
-```
+* Belongs to one Customer.
+* Created by one Employee.
+* Has many ExportDetails.
 
 ---
 
-### 11. `export_details` — Chi tiết phiếu xuất
+## ExportDetail
 
-| Column | Type | Constraints | Description |
-|---|---|---|---|
-| `id` | INT | PRIMARY KEY | Mã chi tiết |
-| `export_id` | INT | FOREIGN KEY → export_receipts | Phiếu xuất |
-| `product_id` | INT | FOREIGN KEY → products | Sản phẩm |
-| `quantity` | INT | NOT NULL | Số lượng |
-| `unit_price` | DECIMAL | NOT NULL | Đơn giá |
-| `subtotal` | DECIMAL | NOT NULL | Thành tiền |
-| `export_detail` | INT | | Tham chiếu chi tiết |
+Chi tiết sản phẩm xuất.
 
-```java
-@Entity
-@Table(name = "export_details")
-public class ExportDetail {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
+| Field      | Type    |
+| ---------- | ------- |
+| id         | BIGINT  |
+| export_id  | BIGINT  |
+| product_id | BIGINT  |
+| quantity   | DECIMAL |
+| unit_price | DECIMAL |
+| subtotal   | DECIMAL |
 
-    @ManyToOne
-    @JoinColumn(name = "export_id")
-    private ExportReceipt exportReceipt;
+Relationship:
 
-    @ManyToOne
-    @JoinColumn(name = "product_id")
-    private Product product;
-
-    @Column(nullable = false)
-    private Integer quantity;
-
-    @Column(nullable = false)
-    private BigDecimal unitPrice;
-
-    @Column(nullable = false)
-    private BigDecimal subtotal;
-}
-```
-
----
-
-## Relationships Summary
-
-| Quan hệ | Loại | Mô tả |
-|---|---|---|
-| `users` → `employees` | 1–1 | Mỗi nhân viên có một tài khoản |
-| `employees` → `import_receipts` | 1–N | Nhân viên tạo nhiều phiếu nhập |
-| `employees` → `export_receipts` | 1–N | Nhân viên tạo nhiều phiếu xuất |
-| `suppliers` → `import_receipts` | 1–N | Nhà cung cấp có nhiều phiếu nhập |
-| `customers` → `export_receipts` | 1–N | Khách hàng có nhiều phiếu xuất |
-| `categories` → `products` | 1–N | Danh mục chứa nhiều sản phẩm |
-| `import_receipts` → `import_details` | 1–N | Phiếu nhập có nhiều dòng chi tiết |
-| `export_receipts` → `export_details` | 1–N | Phiếu xuất có nhiều dòng chi tiết |
-| `import_details` → `batches` | 1–N | Mỗi dòng nhập tạo ra một hoặc nhiều lô |
-| `products` → `import_details` | 1–N | Sản phẩm xuất hiện trong nhiều dòng nhập |
-| `products` → `export_details` | 1–N | Sản phẩm xuất hiện trong nhiều dòng xuất |
-| `products` → `batches` | 1–N | Sản phẩm có nhiều lô hàng |
+* Belongs to one ExportReceipt.
+* References one Product.

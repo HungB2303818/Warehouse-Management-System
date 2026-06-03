@@ -11,6 +11,8 @@ import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Mapper(
         componentModel = "spring",
         uses = {CategoryMapper.class},
@@ -24,4 +26,6 @@ public interface ProductMapper {
 
     void updateProduct(ProductUpdateRequest request,
                        @MappingTarget Product product);
+
+    List<ProductResponse> toResponseList(List<Product> products);
 }
