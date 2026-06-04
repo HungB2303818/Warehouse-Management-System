@@ -19,33 +19,33 @@ import java.util.List;
 public class SupplierServiceImpl implements SupplierService {
 
     private final SupplierRepository repository;
-    private final SupplierMapper mapper;
+    private final SupplierMapper supplierMapper;
 
     @Override
     public SupplierResponse create(SupplierCreateRequest request){
-        var supplier = mapper.toEntity(request);
+        var supplier = supplierMapper.toEntity(request);
         supplier.setStatus(CommonStatus.ACTIVE);
 
         supplier = repository.save(supplier);
-        return mapper.toResponse(supplier);
+        return supplierMapper.toResponse(supplier);
     }
 
     @Override
     public List<SupplierResponse> getAll(){
-        return mapper.toResponseList(repository.findAll());
+        return supplierMapper.toResponseList(repository.findAll());
     }
 
     @Override
     public SupplierResponse getById(Long id){
         Supplier supplier = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Supplier not found"));
-        return mapper.toResponse(supplier);
+        return supplierMapper.toResponse(supplier);
     }
 
     public SupplierResponse update(Long id, SupplierUpdateRequest request){
         Supplier supplier = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Supplier not found"));
-        mapper.updateSupplier(request, supplier);
+        supplierMapper.updateSupplier(request, supplier);
 
-        return mapper.toResponse(supplier);
+        return supplierMapper.toResponse(supplier);
     }
 
     public void delete(Long id){

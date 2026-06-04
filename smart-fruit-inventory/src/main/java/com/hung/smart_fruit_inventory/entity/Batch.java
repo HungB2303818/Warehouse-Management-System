@@ -1,18 +1,17 @@
 package com.hung.smart_fruit_inventory.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name="batches")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class Batch {
@@ -24,7 +23,7 @@ public class Batch {
     private String batchNumber;
 
     @Column(name="import_date")
-    private LocalDate importDate;
+    private LocalDateTime importDate;
 
     @Column(name="expiry_date")
     private LocalDate expiryDate;
