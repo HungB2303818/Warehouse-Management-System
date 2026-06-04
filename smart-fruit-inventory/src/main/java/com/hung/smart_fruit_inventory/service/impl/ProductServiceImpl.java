@@ -3,10 +3,13 @@ package com.hung.smart_fruit_inventory.service.impl;
 import com.hung.smart_fruit_inventory.dto.product.ProductCreateRequest;
 import com.hung.smart_fruit_inventory.dto.product.ProductResponse;
 import com.hung.smart_fruit_inventory.dto.product.ProductUpdateRequest;
+import com.hung.smart_fruit_inventory.entity.Category;
 import com.hung.smart_fruit_inventory.entity.Product;
+import com.hung.smart_fruit_inventory.enums.ProductStatus;
 import com.hung.smart_fruit_inventory.exception.custom.DuplicateResourceException;
 import com.hung.smart_fruit_inventory.exception.custom.ResourceNotFoundException;
 import com.hung.smart_fruit_inventory.mapper.ProductMapper;
+import com.hung.smart_fruit_inventory.repository.CategoryRepository;
 import com.hung.smart_fruit_inventory.repository.ProductRepository;
 import com.hung.smart_fruit_inventory.service.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -21,13 +24,20 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
+    private final CategoryRepository categoryRepository;
 
     @Override
     public ProductResponse create(ProductCreateRequest request){
         if(productRepository.existsByName((request.getName()))){
             throw new DuplicateResourceException("product already exists");
         }
+
         var product = productMapper.toEntity(request);
+        Category category = categoryRepository.findById(request.getCategoryId()).orElseThrow(
+                () -> new ResourceNotFoundException("category not found")
+        );
+        product.setCategory(category);
+        product.setStatus(ProductStatus.ACTIVE);
         var saved = productRepository.save(product);
         return productMapper.toResponse(saved);
     }

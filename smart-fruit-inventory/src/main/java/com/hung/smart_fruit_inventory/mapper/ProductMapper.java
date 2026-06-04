@@ -7,6 +7,7 @@ import com.hung.smart_fruit_inventory.dto.product.ProductUpdateRequest;
 import com.hung.smart_fruit_inventory.entity.Product;
 import lombok.RequiredArgsConstructor;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import java.util.List;
 )
 public interface ProductMapper {
 
+    @Mapping(target = "category", ignore = true)
     Product toEntity(ProductCreateRequest request);
 
     ProductResponse toResponse(Product product);

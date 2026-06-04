@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 
 @Data
 public class ProductResponse {
-    private Long id;
+    private Long productId;
     private String name;
     private BigDecimal stockQuantity;
     private Unit unit;
