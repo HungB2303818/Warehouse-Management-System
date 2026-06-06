@@ -8,6 +8,7 @@ import com.hung.smart_fruit_inventory.entity.ImportReceipt;
 import com.hung.smart_fruit_inventory.exception.custom.ResourceNotFoundException;
 import com.hung.smart_fruit_inventory.mapper.ImportReceiptMapper;
 import com.hung.smart_fruit_inventory.repository.ImportReceiptRepository;
+import com.hung.smart_fruit_inventory.service.BatchService;
 import com.hung.smart_fruit_inventory.service.ImportReceiptService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ public class ImportReceiptServiceImpl implements ImportReceiptService {
 
     private final ImportReceiptRepository importReceiptRepository;
     private final ImportReceiptMapper importReceiptMapper;
+    private final BatchService batchService;
 
     @Override
     @Transactional
@@ -31,7 +33,6 @@ public class ImportReceiptServiceImpl implements ImportReceiptService {
 
         if(receipt.getDetails() != null && !receipt.getDetails().isEmpty()){
             BigDecimal totalAmount = BigDecimal.ZERO;
-
             for(ImportDetail detail : receipt.getDetails()){
 
                 BigDecimal subtotal = detail.getUnitPrice().multiply(detail.getQuantity());
@@ -49,6 +50,13 @@ public class ImportReceiptServiceImpl implements ImportReceiptService {
             throw new IllegalArgumentException("Import receipt must contain atleast 1 item");
         }
         var savedReceipt = importReceiptRepository.save(receipt);
+
+        //Lưu vào Batch
+        int detailIndex = 1;
+        for(ImportDetail detail : savedReceipt.getDetails()){
+            batchService.createFromImportDetail(detail, detailIndex++);
+        }
+
         return importReceiptMapper.toResponse(savedReceipt);
     }
 

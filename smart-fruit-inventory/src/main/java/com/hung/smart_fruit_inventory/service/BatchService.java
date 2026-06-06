@@ -9,5 +9,6 @@ import java.util.List;
 public interface BatchService {
     BatchResponse createFromImportDetail(ImportDetail importDetail, int detailIndex);
     BatchResponse getById(Long id);
-    List<BatchResponse> getBatchByProduct(Product product);
+    List<BatchResponse> getAll();
+    List<BatchResponse> getBatchByProductId(Long productId);
 }

@@ -7,5 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface BatchRepository extends JpaRepository<Batch, Long> {
-    List<Batch> findByProduct(Product product);
+    List<Batch> findByProduct_ProductId(Long productProductId);
 }

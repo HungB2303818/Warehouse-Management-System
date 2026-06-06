@@ -23,9 +23,7 @@ public interface ImportDetailMapper {
     @Mapping(target = "productName", source = "product.name")
     ImportDetailResponse toResponse(ImportDetail entity);
 
-    @Mapping(target = "importId", source="importReceipt.importId")
-    @Mapping(target = "productName", source = "product.name")
-    List<ImportDetailResponse> toResponseList(List<ImportDetailResponse> importDetailResponseList);
+    List<ImportDetail> toResponseList(List<ImportDetailResponse> importDetailResponseList);
 
     @Mapping(target = "importReceipt", ignore = true)
     @Mapping(target = "product", ignore = true)

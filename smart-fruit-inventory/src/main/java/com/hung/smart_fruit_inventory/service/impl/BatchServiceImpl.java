@@ -18,9 +18,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BatchServiceImpl implements BatchService {
 
-    private BatchRepository batchRepository;
+    private final BatchRepository batchRepository;
     private final BatchMapper batchMapper;
 
+    @Override
     public BatchResponse createFromImportDetail(ImportDetail importDetail, int detailIndex){
         Batch batch = Batch.builder()
                 .batchNumber(
@@ -47,6 +48,13 @@ public class BatchServiceImpl implements BatchService {
         );
     }
 
+    @Override
+    public List<BatchResponse> getAll(){
+        List<Batch> batches = batchRepository.findAll();
+        return batchMapper.toResponseList(batches);
+    }
+
+    @Override
     public BatchResponse getById(Long id){
         Batch batch = batchRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("Batch not found")
@@ -54,8 +62,9 @@ public class BatchServiceImpl implements BatchService {
         return batchMapper.toResponse(batch);
     }
 
-    public List<BatchResponse> getBatchByProduct(Product product){
-        List<Batch> batches = batchRepository.findByProduct(product);
+    @Override
+    public List<BatchResponse> getBatchByProductId(Long productId){
+        List<Batch> batches = batchRepository.findByProduct_ProductId(productId);
         return batchMapper.toResponseList(batches);
     }
 }
