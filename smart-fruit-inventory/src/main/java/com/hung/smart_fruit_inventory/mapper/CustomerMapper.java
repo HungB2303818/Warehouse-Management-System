@@ -8,6 +8,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
+import java.util.List;
+
 @Mapper(
         componentModel = "spring",
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
@@ -15,5 +17,6 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 public interface CustomerMapper {
     Customer toEntity(CustomerCreateRequest request);
     CustomerResponse toResponse(Customer customer);
-    void updateCustomer(CustomerUpdateRequest request, @MappingTarget Customer customer);
+    List<CustomerResponse> toResponseList(List<Customer> customer);
+    void update(CustomerUpdateRequest request, @MappingTarget Customer customer);
 }

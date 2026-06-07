@@ -11,9 +11,11 @@ import java.util.Optional;
 
 @Repository
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
-    Optional<Customer> findByContactPerson(String contactPerson);
+    List<Customer> findByContactPerson(String contactPerson);
 
     List<Customer> findByStatus(CommonStatus status);
 
     List<Customer> findByCustomerType(CustomerType customerType);
+
+    boolean existsByEmail(String email);
 }
