@@ -19,5 +19,5 @@ public class BatchResponse {
     private LocalDate importDate;
     private LocalDate expiryDate;
 
-    private BigDecimal quantity;
+    private BigDecimal remainingQuantity;
 }

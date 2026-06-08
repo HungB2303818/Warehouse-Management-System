@@ -28,9 +28,10 @@ public class Batch {
     @Column(name="expiry_date")
     private LocalDate expiryDate;
 
-    private BigDecimal quantity;
+    @Column(name = "remaining_quantity")
+    private BigDecimal remainingQuantity;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="import_detail_id", nullable = false)
     private ImportDetail importDetail;
 

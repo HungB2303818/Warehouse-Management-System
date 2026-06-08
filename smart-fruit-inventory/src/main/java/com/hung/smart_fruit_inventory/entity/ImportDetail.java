@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Entity
 @Table(name="import_details")
@@ -39,4 +40,7 @@ public class ImportDetail {
 
     @Column(name="expiry_date", nullable = false)
     private LocalDate expiryDate;
+
+    @OneToMany(mappedBy = "importDetail")
+    private List<Batch> batches;
 }

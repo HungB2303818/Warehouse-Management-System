@@ -3,6 +3,7 @@ package com.hung.smart_fruit_inventory.dto.batch;
 import lombok.Builder;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Data
@@ -15,5 +16,5 @@ public class BatchSummaryResponse {
 
     private LocalDate expiryDate;
 
-    private Integer quantity;
+    private BigDecimal remainingQuantity;
 }

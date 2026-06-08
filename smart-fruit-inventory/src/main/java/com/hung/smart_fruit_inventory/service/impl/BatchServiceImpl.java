@@ -31,7 +31,7 @@ public class BatchServiceImpl implements BatchService {
                 .importDetail(importDetail)
                 .importDate(importDetail.getImportReceipt().getCreatedAt())
                 .expiryDate(importDetail.getExpiryDate())
-                .quantity(importDetail.getQuantity())
+                .remainingQuantity(importDetail.getQuantity())
                 .build();
 
         return batchMapper.toResponse(batchRepository.save(batch));
