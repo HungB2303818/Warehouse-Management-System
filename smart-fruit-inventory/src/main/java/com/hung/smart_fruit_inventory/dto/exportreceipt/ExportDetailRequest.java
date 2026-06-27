@@ -1,5 +1,6 @@
 package com.hung.smart_fruit_inventory.dto.exportreceipt;
 
+import com.hung.smart_fruit_inventory.enums.Unit;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -13,4 +14,6 @@ public class ExportDetailRequest {
 
     @NotNull
     private BigDecimal quantity;
+
+    private BigDecimal unitPrice;
 }
