@@ -17,7 +17,7 @@ public class ExportBatchDetail {
     private Long id;
 
     @ManyToOne(fetch =  FetchType.LAZY)
-    @JoinColumn(name = "batchId", nullable = false)
+    @JoinColumn(name = "batch_id", nullable = false)
     private Batch batch;
 
     @ManyToOne(fetch = FetchType.LAZY)
