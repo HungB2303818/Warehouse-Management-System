@@ -16,10 +16,6 @@ public class ProductCreateRequest {
     private String name;
 
     @NotNull
-    @PositiveOrZero
-    private BigDecimal stockQuantity;
-
-    @NotNull
     private Unit unit;
 
     @NotNull

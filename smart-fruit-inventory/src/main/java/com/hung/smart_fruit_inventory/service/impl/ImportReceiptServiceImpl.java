@@ -7,9 +7,13 @@ import com.hung.smart_fruit_inventory.entity.ImportDetail;
 import com.hung.smart_fruit_inventory.entity.ImportReceipt;
 import com.hung.smart_fruit_inventory.exception.custom.ResourceNotFoundException;
 import com.hung.smart_fruit_inventory.mapper.ImportReceiptMapper;
+import com.hung.smart_fruit_inventory.repository.EmployeeRepository;
 import com.hung.smart_fruit_inventory.repository.ImportReceiptRepository;
+import com.hung.smart_fruit_inventory.repository.SupplierRepository;
 import com.hung.smart_fruit_inventory.service.BatchService;
+import com.hung.smart_fruit_inventory.service.EmployeeService;
 import com.hung.smart_fruit_inventory.service.ImportReceiptService;
+import com.hung.smart_fruit_inventory.service.SupplierService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,11 +29,13 @@ public class ImportReceiptServiceImpl implements ImportReceiptService {
     private final ImportReceiptMapper importReceiptMapper;
     private final BatchService batchService;
 
+
     @Override
     @Transactional
     public ImportReceiptResponse create(ImportReceiptRequest request){
 
         ImportReceipt receipt = importReceiptMapper.toEntity(request);
+
 
         if(receipt.getDetails() != null && !receipt.getDetails().isEmpty()){
             BigDecimal totalAmount = BigDecimal.ZERO;

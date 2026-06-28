@@ -3,9 +3,11 @@ package com.hung.smart_fruit_inventory.entity;
 import com.hung.smart_fruit_inventory.enums.Gender;
 import jakarta.persistence.*;
 import lombok.*;
+import org.w3c.dom.stylesheets.LinkStyle;
 
 import java.time.LocalDate;
 import java.util.Date;
+import java.util.List;
 
 @Entity
 @Table(name="employees")
@@ -37,4 +39,7 @@ public class Employee {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="user_id")
     private User user;
+
+    @OneToMany(mappedBy = "employee", fetch = FetchType.LAZY)
+    private List<ImportReceipt> importReceipts;
 }
