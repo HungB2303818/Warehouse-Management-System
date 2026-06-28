@@ -165,7 +165,7 @@ Dữ liệu được tổ chức theo các nhóm:
 
 Dự án hiện tại sử dụng Layer-Based Package Structure.
 
-com.hung.smart_fruit_inventory
+com.hung.warehouse_management_system
 
 ├── config
 ├── controller

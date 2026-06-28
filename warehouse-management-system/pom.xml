@@ -9,7 +9,7 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.hung</groupId>
-	<artifactId>smart-fruit-inventory</artifactId>
+	<artifactId>warehouse-management-system</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name/>
 	<description/>

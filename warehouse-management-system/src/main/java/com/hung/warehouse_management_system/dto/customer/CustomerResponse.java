@@ -1,0 +1,15 @@
+package com.hung.warehouse_management_system.dto.customer;
+
+import com.hung.warehouse_management_system.enums.CommonStatus;
+import com.hung.warehouse_management_system.enums.CustomerType;
+
+public class CustomerResponse {
+
+    private String businessName;
+    private String contactPerson;
+    private String phone;
+    private String email;
+    private String address;
+    private CustomerType customerType;
+    private CommonStatus status;
+}
