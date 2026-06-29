@@ -68,6 +68,8 @@ public class ExportReceiptServiceImpl implements ExportReceiptService {
 
             detail = exportDetailRepo.save(detail);
 
+            receipt.getDetails().add(detail);
+
             processFifoDeduction(product, detail, requestedQty);
 
             totalAmount = totalAmount.add(subtotal);

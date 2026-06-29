@@ -9,6 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -40,5 +41,5 @@ public class ExportReceipt {
 
     @OneToMany
     @JoinColumn(name="exportDetail")
-    private List<ExportDetail> details;
+    private List<ExportDetail> details = new ArrayList<>();
 }

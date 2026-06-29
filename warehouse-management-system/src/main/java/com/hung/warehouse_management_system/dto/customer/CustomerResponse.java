@@ -2,7 +2,9 @@ package com.hung.warehouse_management_system.dto.customer;
 
 import com.hung.warehouse_management_system.enums.CommonStatus;
 import com.hung.warehouse_management_system.enums.CustomerType;
+import lombok.Data;
 
+@Data
 public class CustomerResponse {
 
     private String businessName;
