@@ -42,6 +42,11 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public UserResponse getByUsername(String username){
+        User user = userRepository.findByUsername(username).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy username"));
+        return userMapper.toResponse(user);
+    }
+    @Override
     public List<UserResponse> getAll() {
         return userMapper.toResponseList(userRepository.findAll());
     }

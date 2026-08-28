@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -25,6 +26,11 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.create(request));
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> getCurrentUser(Principal principal){
+        String username = principal.getName();
+        return ResponseEntity.ok(userService.getByUsername(username));
+    }
     @GetMapping()
     public ResponseEntity<List<UserResponse>> getAll(){
         return ResponseEntity.ok(userService.getAll());
