@@ -1,0 +1,69 @@
+# Local stack that mirrors the Render deployment: the same image, the same `prod`
+# profile, MySQL 8 as the database.
+#
+#   cp .env.example .env      # then fill in JWT_SECRET
+#   docker compose up --build
+#   curl http://localhost:10000/actuator/health
+#
+# Secrets come from .env (gitignored) or the shell environment, never from this
+# file. Compose reads .env from this directory automatically.
+
+name: warehouse
+
+services:
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required - copy .env.example to .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-warehouse}
+    # Flyway migrates on app startup, so the app must not start against a database
+    # that is still initialising.
+    healthcheck:
+      test:
+        - CMD
+        - mysqladmin
+        - ping
+        - -h
+        - 127.0.0.1
+        - -u
+        - root
+        - -p${DB_PASSWORD:?DB_PASSWORD is required - copy .env.example to .env}
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    # The database is a throwaway for local runs, so keep it off the host disk.
+    tmpfs:
+      - /var/lib/mysql
+    networks:
+      - warehouse-net
+
+  app:
+    build: .
+    image: warehouse:test
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # Render injects PORT; the app reads it once the config fix lands. SERVER_PORT
+      # is what the current build reads, so both are set to the same value to keep
+      # this file working either way.
+      PORT: ${PORT:-10000}
+      SERVER_PORT: ${PORT:-10000}
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-warehouse}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required - copy .env.example to .env}
+      # Must be base64 and at least 32 bytes decoded, or the app refuses to boot.
+      # Generate with: openssl rand -base64 48
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required - copy .env.example to .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+    ports:
+      - "${PORT:-10000}:${PORT:-10000}"
+    restart: unless-stopped
+    networks:
+      - warehouse-net
+
+networks:
+  warehouse-net:
+    driver: bridge

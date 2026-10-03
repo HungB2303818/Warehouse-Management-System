@@ -11,12 +11,11 @@
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
-      <module name="smart-fruit-inventory" target="21" />
+      <module name="warehouse-management-system" target="21" />
     </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
-      <module name="smart-fruit-inventory" options="-parameters" />
       <module name="warehouse-management-system" options="-parameters" />
     </option>
   </component>

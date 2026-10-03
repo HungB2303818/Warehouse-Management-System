@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-Tài liệu này mô tả các quy tắc nghiệp vụ của hệ thống Smart Fruit Inventory.
+Tài liệu này mô tả các quy tắc nghiệp vụ của hệ thống Warehouse Management System.
 
 Mọi xử lý trong Service Layer phải tuân thủ các quy tắc được định nghĩa tại đây.
 

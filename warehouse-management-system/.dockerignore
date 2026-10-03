@@ -11,3 +11,11 @@ mvnw
 mvnw.cmd
 .mvn/
 *.md
+
+# Dev-only credentials live in this file. The Dockerfile copies `src`, so without
+# this line the dev DB password and dev JWT signing key end up baked into the
+# production image layers. The prod profile never loads it at runtime, but anyone
+# who can pull the image can read it out of a layer.
+# Safe to exclude: nothing in the build references it. Local `./mvnw` runs are
+# unaffected, since .dockerignore only applies to the Docker build context.
+src/main/resources/application-dev.properties

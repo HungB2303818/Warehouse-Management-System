@@ -42,14 +42,16 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProductResponse> getAll(){
-        var list = productRepository.findAll();
+        var list = productRepository.findAllWithCategory();
         return productMapper.toResponseList(list);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ProductResponse getById(Long id){
-        var product = productRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Can't find product"));
+        var product = productRepository.findByIdWithCategory(id).orElseThrow(()-> new ResourceNotFoundException("Can't find product"));
         return productMapper.toResponse(product);
     }
 

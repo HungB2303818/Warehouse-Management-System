@@ -25,9 +25,14 @@ ENV SERVER_ADDRESS=0.0.0.0 \
     SPRING_PROFILES_ACTIVE=prod \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
 
+# Documentation only. Ignored by Docker at runtime - the real mapping comes from
+# `ports:` in docker-compose.yml or from the platform (Render injects PORT).
 EXPOSE 8080
 
+# The app binds server.port=${PORT:${SERVER_PORT:8080}} in the prod profile, so the
+# probe has to resolve the port the same way instead of assuming 8080. Nested
+# expansion mirrors Spring's resolution order exactly.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-    CMD wget -qO- http://127.0.0.1:8080/actuator/health/readiness || exit 1
+    CMD wget -qO- "http://127.0.0.1:${PORT:-${SERVER_PORT:-8080}}/actuator/health/readiness" || exit 1
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

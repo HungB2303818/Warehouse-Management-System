@@ -2,7 +2,7 @@
 
 ## Overview
 
-Hệ thống quản lý nhập xuất trái cây cho phép:
+Hệ thống quản lý kho hàng cho phép:
 
 * Quản lý sản phẩm và danh mục.
 * Quản lý nhà cung cấp.
@@ -34,7 +34,7 @@ Relationship:
 
 ## Product
 
-Lưu thông tin trái cây.
+Lưu thông tin sản phẩm.
 
 | Field          | Type     |
 | -------------- | -------- |

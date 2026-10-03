@@ -2,7 +2,7 @@
 
 ## 1. System Overview
 
-Smart Fruit Inventory là hệ thống quản lý nhập xuất trái cây được xây dựng dưới dạng RESTful API.
+Warehouse Management System là hệ thống quản lý kho hàng được xây dựng dưới dạng RESTful API.
 
 Hệ thống hỗ trợ:
 
@@ -18,7 +18,7 @@ Hệ thống hỗ trợ:
 * Quản lý tồn kho
 * Xác thực và phân quyền người dùng
 
-Mục tiêu của hệ thống là số hóa quy trình nhập xuất kho trái cây, theo dõi tồn kho và hỗ trợ quản lý lô hàng theo hạn sử dụng.
+Mục tiêu của hệ thống là số hóa quy trình nhập xuất kho, theo dõi tồn kho và hỗ trợ quản lý lô hàng theo hạn sử dụng.
 
 ---
 
