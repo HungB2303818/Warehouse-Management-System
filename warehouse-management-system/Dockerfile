@@ -27,6 +27,7 @@ ENV SERVER_ADDRESS=0.0.0.0 \
 
 # Documentation only. Ignored by Docker at runtime - the real mapping comes from
 # `ports:` in docker-compose.yml or from the platform (Render injects PORT).
+# This declares that the container listens on port
 EXPOSE 8080
 
 # The app binds server.port=${PORT:${SERVER_PORT:8080}} in the prod profile, so the

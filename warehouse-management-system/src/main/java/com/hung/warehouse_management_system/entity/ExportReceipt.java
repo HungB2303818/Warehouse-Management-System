@@ -39,7 +39,6 @@ public class ExportReceipt {
     @Column(name="total_amount")
     private BigDecimal totalAmount;
 
-    @OneToMany
-    @JoinColumn(name="exportDetail")
+    @OneToMany(mappedBy = "exportReceipt", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ExportDetail> details = new ArrayList<>();
 }

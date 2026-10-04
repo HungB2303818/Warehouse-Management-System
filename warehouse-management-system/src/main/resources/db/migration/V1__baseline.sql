@@ -156,7 +156,6 @@ CREATE TABLE export_receipts (
     employee_id  BIGINT         NULL,
     customer_id  BIGINT         NULL,
     total_amount DECIMAL(38, 2) NULL,
-    exportDetail BIGINT         NULL,
     PRIMARY KEY (export_id),
     CONSTRAINT fk_export_receipts_employee FOREIGN KEY (employee_id) REFERENCES employees (employee_id),
     CONSTRAINT fk_export_receipts_customer FOREIGN KEY (customer_id) REFERENCES customers (customer_id)
@@ -195,8 +194,3 @@ CREATE TABLE export_batch_details (
 CREATE INDEX ix_export_batch_details_batch ON export_batch_details (batch_id);
 CREATE INDEX ix_export_batch_details_detail ON export_batch_details (export_detail_id);
 
--- Deferred: export_receipts.exportDetail points at export_details, which is created
--- after it. Kept separate so the table order above stays readable.
-ALTER TABLE export_receipts
-    ADD CONSTRAINT fk_export_receipts_detail
-        FOREIGN KEY (exportDetail) REFERENCES export_details (id);

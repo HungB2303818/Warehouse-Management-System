@@ -19,22 +19,14 @@ services:
     # Flyway migrates on app startup, so the app must not start against a database
     # that is still initialising.
     healthcheck:
-      test:
-        - CMD
-        - mysqladmin
-        - ping
-        - -h
-        - 127.0.0.1
-        - -u
-        - root
-        - -p${DB_PASSWORD:?DB_PASSWORD is required - copy .env.example to .env}
+      test: ["CMD-SHELL", "mysql -u root -p${DB_PASSWORD} -e 'USE ${MYSQL_DATABASE:-warehouse};'"]
       interval: 5s
       timeout: 5s
       retries: 30
       start_period: 30s
     # The database is a throwaway for local runs, so keep it off the host disk.
-    tmpfs:
-      - /var/lib/mysql
+    volumes:
+      - mysql_data:/var/lib/mysql
     networks:
       - warehouse-net
 
@@ -43,6 +35,7 @@ services:
     image: warehouse:test
     depends_on:
       mysql:
+        # Container warehouse-app-1 chỉ start sau khi MySQL healthy
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -63,6 +56,10 @@ services:
     restart: unless-stopped
     networks:
       - warehouse-net
+
+volumes:
+  mysql_data:
+    driver: local
 
 networks:
   warehouse-net:
