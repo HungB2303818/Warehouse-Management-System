@@ -1,9 +1,9 @@
-# Smart Fruit Inventory — Warehouse Management System (Backend API)
+# Warehouse Management System — Backend API
 
 RESTful API quản lý kho hàng được xây dựng bằng **Java 21** và **Spring Boot 4**, hỗ trợ số hóa quy trình nhập/xuất kho, quản lý đối tác và theo dõi tồn kho theo lô hàng (Batch) và hạn sử dụng.
 
-- **Frontend Repository:** [Smart Fruit Inventory Frontend](https://github.com/<your-username>/<frontend-repo>) *(cập nhật lại đường dẫn repo Frontend của bạn tại đây)*
-- **Backend Repository:** [Smart-Fruit-Inventory](https://github.com/HungB2303818/Smart-Fruit-Inventory)
+- **Frontend Repository:** [warehouse-frontend](https://github.com/HungB2303818/warehouse-frontend.git)
+- **Backend Repository:** [Warehouse-Management-System](https://github.com/HungB2303818/Warehouse-Management-System.git)
 
 ---
 
@@ -83,8 +83,8 @@ Docker Compose sẽ khởi tạo đồng thời container **MySQL 8** và contai
 
 1. **Clone repository:**
    ```bash
-   git clone https://github.com/HungB2303818/Smart-Fruit-Inventory.git
-   cd Smart-Fruit-Inventory
+   git clone https://github.com/HungB2303818/Warehouse-Management-System.git
+   cd Warehouse-Management-System
    ```
 
 2. **Tạo file `.env` từ mẫu:**
