@@ -1,0 +1,42 @@
+@startuml
+
+!theme plain
+top to bottom direction
+skinparam linetype ortho
+
+class Batch
+class Category
+class Customer
+class Employee
+class ExportBatchDetail
+class ExportDetail
+class ExportReceipt
+class ImportDetail
+class ImportReceipt
+class Product
+class Supplier
+class User
+
+Batch             "1" *-[#595959,plain]-> "exportBatchDetail\n*" ExportBatchDetail 
+Batch             "1" *-[#595959,plain]-> "importDetail\n1" ImportDetail      
+Batch             "1" *-[#595959,plain]-> "product\n1" Product           
+Employee          "1" *-[#595959,plain]-> "importReceipts\n*" ImportReceipt     
+Employee          "1" *-[#595959,plain]-> "user\n1" User              
+ExportBatchDetail "1" *-[#595959,plain]-> "batch\n1" Batch             
+ExportBatchDetail "1" *-[#595959,plain]-> "exportDetail\n1" ExportDetail      
+ExportDetail      "1" *-[#595959,plain]-> "exportReceipt\n1" ExportReceipt     
+ExportDetail      "1" *-[#595959,plain]-> "product\n1" Product           
+ExportReceipt     "1" *-[#595959,plain]-> "customer\n1" Customer          
+ExportReceipt     "1" *-[#595959,plain]-> "employee\n1" Employee          
+ExportReceipt     "1" *-[#595959,plain]-> "details\n*" ExportDetail      
+ImportDetail      "1" *-[#595959,plain]-> "batches\n*" Batch             
+ImportDetail      "1" *-[#595959,plain]-> "importReceipt\n1" ImportReceipt     
+ImportDetail      "1" *-[#595959,plain]-> "product\n1" Product           
+ImportReceipt     "1" *-[#595959,plain]-> "employee\n1" Employee          
+ImportReceipt     "1" *-[#595959,plain]-> "details\n*" ImportDetail      
+ImportReceipt     "1" *-[#595959,plain]-> "supplier\n1" Supplier          
+Product           "1" *-[#595959,plain]-> "batches\n*" Batch             
+Product           "1" *-[#595959,plain]-> "category\n1" Category          
+Supplier          "1" *-[#595959,plain]-> "importReceipts\n*" ImportReceipt     
+User              "1" *-[#595959,plain]-> "employee\n1" Employee          
+@enduml

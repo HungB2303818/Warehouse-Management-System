@@ -1,0 +1,291 @@
+' ==============================================================================
+' WAREHOUSE MANAGEMENT SYSTEM - AUTHENTICATION & AUTHORIZATION SEQUENCE DIAGRAMS
+' ==============================================================================
+
+' ==============================================================================
+' 1. SƠ ĐỒ TUẦN TỰ: ĐĂNG KÝ TÀI KHOẢN (POST /api/auth/register)
+' ==============================================================================
+@startuml auth_register_sequence
+!theme plain
+autonumber
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+skinparam Shadowing false
+skinparam RoundCorner 8
+skinparam SequenceGroupBodyBackgroundColor #FFFFFF
+
+title [Auth Module] 1. Luồng Đăng ký tài khoản (Register Flow) - POST /api/auth/register
+
+actor "Client\n(Web/Mobile/Postman)" as Client #E1F5FE
+boundary "AuthController" as Controller #E8EAF6
+control "AuthServiceImpl" as AuthService #EDE7F6
+database "UserRepository" as UserRepo #E0F2F1
+control "PasswordEncoder\n(BCrypt)" as PasswordEncoder #FFF3E0
+database "EmployeeRepository" as EmployeeRepo #E0F2F1
+control "UserMapper" as UserMapper #F3E5F5
+control "JwtService" as JwtService #FFF8E1
+boundary "GlobalExceptionHandler" as ExceptionHandler #FFEBEE
+
+Client -> Controller: POST /api/auth/register\n(RegisterRequest: username, password, email, fullName, phone,...)
+activate Controller
+
+Controller -> AuthService: register(request)
+activate AuthService
+
+AuthService -> UserRepo: existsUserByUsername(request.username())
+activate UserRepo
+UserRepo --> AuthService: boolean (đã tồn tại hay chưa)
+deactivate UserRepo
+
+alt #FFEBEE Username đã tồn tại (exists == true)
+    AuthService -> AuthService: ném DuplicateResourceException("Username đã tồn tại")
+    AuthService --> ExceptionHandler: DuplicateResourceException
+    activate ExceptionHandler
+    ExceptionHandler --> Client: HTTP 409 Conflict\n(ErrorResponse: timestamp, status=409, message)
+    deactivate ExceptionHandler
+else #E8F5E9 Username hợp lệ (exists == false)
+    AuthService -> PasswordEncoder: encode(request.password())
+    activate PasswordEncoder
+    PasswordEncoder --> AuthService: passwordHash (BCrypt string)
+    deactivate PasswordEncoder
+
+    AuthService -> AuthService: Build User entity\n(role=STAFF, status=ACTIVE, passwordHash,...)
+    AuthService -> UserRepo: save(user)
+    activate UserRepo
+    UserRepo --> AuthService: saved User (có generated userId)
+    deactivate UserRepo
+
+    AuthService -> AuthService: Build Employee entity\n(fullName, address, phone, birthDate, gender, user)
+    AuthService -> EmployeeRepo: save(employee)
+    activate EmployeeRepo
+    EmployeeRepo --> AuthService: saved Employee
+    deactivate EmployeeRepo
+
+    AuthService -> AuthService: user.setEmployee(employee) (đồng bộ 2 chiều)
+    AuthService -> AuthService: Khởi tạo new UserCustom(user)
+
+    AuthService -> UserMapper: toResponse(user)
+    activate UserMapper
+    UserMapper --> AuthService: UserResponse DTO
+    deactivate UserMapper
+
+    AuthService -> JwtService: generateToken(userCustom, user.getUserId(), user.getRole().name())
+    activate JwtService
+    note right of JwtService
+        1. Tạo claims: userId, role
+        2. Set subject = username
+        3. Set issuer & expirationMs
+        4. Ký token bằng HMAC-SHA256 (getSignInKey)
+    end note
+    JwtService --> AuthService: jwtToken (Access Token String)
+    deactivate JwtService
+
+    AuthService --> Controller: new AuthResponse(jwtToken, response)
+    deactivate AuthService
+
+    Controller --> Client: HTTP 200 OK\n(AuthResponse: accessToken, user info)
+    deactivate Controller
+end
+@enduml
+
+' ==============================================================================
+' 2. SƠ ĐỒ TUẦN TỰ: ĐĂNG NHẬP / XÁC THỰC (POST /api/auth/authenticate)
+' ==============================================================================
+@startuml auth_login_sequence
+!theme plain
+autonumber
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+skinparam Shadowing false
+skinparam RoundCorner 8
+skinparam SequenceGroupBodyBackgroundColor #FFFFFF
+
+title [Auth Module] 2. Luồng Đăng nhập & Xác thực (Login Flow) - POST /api/auth/authenticate
+
+actor "Client\n(Web/Mobile/Postman)" as Client #E1F5FE
+boundary "AuthController" as Controller #E8EAF6
+control "AuthServiceImpl" as AuthService #EDE7F6
+control "AuthenticationManager" as AuthManager #FFF3E0
+control "DaoAuthenticationProvider" as AuthProvider #FFF3E0
+control "UserDetailsServiceImpl" as UserDetailsService #EDE7F6
+database "UserRepository" as UserRepo #E0F2F1
+control "PasswordEncoder\n(BCrypt)" as PasswordEncoder #FFF3E0
+control "UserMapper" as UserMapper #F3E5F5
+control "JwtService" as JwtService #FFF8E1
+
+Client -> Controller: POST /api/auth/authenticate\n(AuthRequest: username, password)
+activate Controller
+
+Controller -> AuthService: authenticate(request)
+activate AuthService
+
+AuthService -> AuthManager: authenticate(new UsernamePasswordAuthenticationToken(username, password))
+activate AuthManager
+
+AuthManager -> AuthProvider: authenticate(authenticationToken)
+activate AuthProvider
+
+AuthProvider -> UserDetailsService: loadUserByUsername(request.username())
+activate UserDetailsService
+
+UserDetailsService -> UserRepo: findByUsername(username)
+activate UserRepo
+UserRepo --> UserDetailsService: Optional<User>
+deactivate UserRepo
+
+alt #FFEBEE Không tìm thấy user (User not found)
+    UserDetailsService --> AuthProvider: ném UsernameNotFoundException("User not found!")
+    AuthProvider --> AuthManager: ném AuthenticationException
+    AuthManager --> AuthService: ném AuthenticationException
+    AuthService --> Controller: AuthenticationException
+    Controller --> Client: HTTP 401 Unauthorized / Bad Credentials
+else #E8F5E9 Tìm thấy user
+    UserDetailsService --> AuthProvider: trả về new UserCustom(user)
+    deactivate UserDetailsService
+
+    AuthProvider -> PasswordEncoder: matches(rawPassword, userCustom.getPassword())
+    activate PasswordEncoder
+    PasswordEncoder --> AuthProvider: boolean (mật khẩu khớp hay không)
+    deactivate PasswordEncoder
+
+    alt #FFEBEE Sai mật khẩu (Password mismatch)
+        AuthProvider --> AuthManager: ném BadCredentialsException("Bad credentials")
+        AuthManager --> AuthService: ném BadCredentialsException
+        AuthService --> Controller: BadCredentialsException
+        Controller --> Client: HTTP 401 Unauthorized / Bad Credentials
+    else #E8F5E9 Mật khẩu chính xác (Password matches)
+        AuthProvider --> AuthManager: trả về đối tượng Authentication (authenticated = true)
+        deactivate AuthProvider
+        AuthManager --> AuthService: xác thực thành công (Authentication)
+        deactivate AuthManager
+
+        AuthService -> UserRepo: findByUsername(request.username())
+        activate UserRepo
+        UserRepo --> AuthService: User entity
+        deactivate UserRepo
+
+        AuthService -> AuthService: Khởi tạo new UserCustom(user)
+
+        AuthService -> UserMapper: toResponse(user)
+        activate UserMapper
+        UserMapper --> AuthService: UserResponse DTO
+        deactivate UserMapper
+
+        AuthService -> JwtService: generateToken(userCustom, user.getUserId(), user.getRole().name())
+        activate JwtService
+        note right of JwtService
+            1. Put claims: userId, role
+            2. Set subject = username
+            3. Set issuer, issueDate, expirationDate
+            4. Ký HMAC-SHA256 với secret key
+        end note
+        JwtService --> AuthService: jwtToken (Access Token)
+        deactivate JwtService
+
+        AuthService --> Controller: new AuthResponse(jwtToken, response)
+        deactivate AuthService
+
+        Controller --> Client: HTTP 200 OK\n(AuthResponse: accessToken, user info)
+        deactivate Controller
+    end
+end
+@enduml
+
+' ==============================================================================
+' 3. SƠ ĐỒ TUẦN TỰ: KIỂM TRA JWT VÀ PHÂN QUYỀN (JwtAuthenticationFilter)
+' ==============================================================================
+@startuml jwt_filter_sequence
+!theme plain
+autonumber
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+skinparam Shadowing false
+skinparam RoundCorner 8
+skinparam SequenceGroupBodyBackgroundColor #FFFFFF
+
+title [Auth Module] 3. Luồng Kiểm tra Token trên từng Request (JwtAuthenticationFilter)
+
+actor "Client" as Client #E1F5FE
+control "JwtAuthenticationFilter\n(OncePerRequestFilter)" as JwtFilter #EDE7F6
+control "JwtService" as JwtService #FFF8E1
+control "SecurityContextHolder" as SecurityContext #FFF3E0
+control "UserDetailsServiceImpl" as UserDetailsService #EDE7F6
+database "UserRepository" as UserRepo #E0F2F1
+control "FilterChain" as FilterChain #ECEFF1
+boundary "Protected Controller\n(e.g., UserController, ProductController)" as Controller #E8EAF6
+
+Client -> JwtFilter: Gửi HTTP Request tới Protected API\nHeader: Authorization: Bearer <jwt_token>
+activate JwtFilter
+
+JwtFilter -> JwtFilter: doFilterInternal(request, response, filterChain)
+JwtFilter -> JwtFilter: authHeader = request.getHeader("Authorization")
+
+alt #FFEBEE Header không hợp lệ (authHeader == null || !authHeader.startsWith("Bearer "))
+    JwtFilter -> FilterChain: doFilter(request, response)
+    activate FilterChain
+    note right of FilterChain
+        Bỏ qua JwtAuthenticationFilter.
+        Request không có Authentication trong SecurityContext.
+        Spring Security FilterChain sẽ chặn nếu endpoint yêu cầu xác thực
+        (Trả về 401 Unauthorized / 403 Forbidden).
+    end note
+    FilterChain --> Client: HTTP 401 / 403 (nếu endpoint được bảo vệ)
+    deactivate FilterChain
+else #E8F5E9 Header hợp lệ (bắt đầu bằng "Bearer ")
+    JwtFilter -> JwtFilter: jwt = authHeader.substring(7)
+    JwtFilter -> JwtService: extractUsername(jwt)
+    activate JwtService
+    note right of JwtService
+        Giải mã Claims bằng secret key & kiểm tra Issuer.
+        Lấy Subject (username) từ Claims.
+    end note
+    JwtService --> JwtFilter: username
+    deactivate JwtService
+
+    alt #F5F5F5 username != null && SecurityContext.getAuthentication() == null
+        JwtFilter -> UserDetailsService: loadUserByUsername(username)
+        activate UserDetailsService
+        UserDetailsService -> UserRepo: findByUsername(username)
+        activate UserRepo
+        UserRepo --> UserDetailsService: User entity
+        deactivate UserRepo
+        UserDetailsService --> JwtFilter: UserDetails (UserCustom)
+        deactivate UserDetailsService
+
+        JwtFilter -> JwtService: isTokenValid(jwt, userDetails)
+        activate JwtService
+        note right of JwtService
+            Kiểm tra 2 điều kiện:
+            1. username.equals(userDetails.getUsername())
+            2. !isTokenExpired(jwt)
+        end note
+        JwtService --> JwtFilter: boolean (isValid)
+        deactivate JwtService
+
+        alt #E8F5E9 Token hợp lệ (isValid == true)
+            JwtFilter -> JwtFilter: Khởi tạo UsernamePasswordAuthenticationToken\n(userDetails, null, userDetails.getAuthorities())
+            JwtFilter -> JwtFilter: authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request))
+            JwtFilter -> SecurityContext: SecurityContextHolder.getContext().setAuthentication(authToken)
+            activate SecurityContext
+            SecurityContext --> JwtFilter: Lưu SecurityContext thành công
+            deactivate SecurityContext
+        else #FFEBEE Token không hợp lệ hoặc đã hết hạn
+            note right of JwtFilter
+                Không set Authentication vào SecurityContext.
+            end note
+        end
+    end
+
+    JwtFilter -> FilterChain: doFilter(request, response)
+    activate FilterChain
+    FilterChain -> Controller: Chuyển tiếp request đến Controller
+    activate Controller
+    Controller -> Controller: Xử lý nghiệp vụ
+    Controller --> FilterChain: Trả về kết quả
+    deactivate Controller
+    FilterChain --> Client: HTTP 200 OK kèm dữ liệu
+    deactivate FilterChain
+end
+
+deactivate JwtFilter
+@enduml

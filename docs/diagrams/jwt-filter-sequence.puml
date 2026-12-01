@@ -1,0 +1,96 @@
+@startuml JwtFilterSequence
+!theme plain
+autonumber
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+skinparam Shadowing false
+skinparam RoundCorner 8
+skinparam SequenceGroupBodyBackgroundColor #FFFFFF
+
+title Sơ đồ tuần tự: Bộ lọc xác thực JWT (JwtAuthenticationFilter Flow)\nProtected API Request Filter Pipeline
+
+actor "Client" as Client #E1F5FE
+control "JwtAuthenticationFilter\n(OncePerRequestFilter)" as JwtFilter #EDE7F6
+control "JwtService" as JwtService #FFF8E1
+control "SecurityContextHolder" as SecurityContext #FFF3E0
+control "UserDetailsServiceImpl" as UserDetailsService #EDE7F6
+database "UserRepository" as UserRepo #E0F2F1
+control "FilterChain" as FilterChain #ECEFF1
+boundary "Protected Controller\n(e.g., UserController, ProductController)" as Controller #E8EAF6
+
+Client -> JwtFilter: Gửi HTTP Request tới Protected API\nHeader: Authorization: Bearer <jwt_token>
+activate JwtFilter
+
+JwtFilter -> JwtFilter: doFilterInternal(request, response, filterChain)
+JwtFilter -> JwtFilter: authHeader = request.getHeader("Authorization")
+
+alt #FFEBEE Header không hợp lệ (authHeader == null || !authHeader.startsWith("Bearer "))
+    JwtFilter -> FilterChain: doFilter(request, response)
+    activate FilterChain
+    note right of FilterChain
+        Bỏ qua JwtAuthenticationFilter.
+        Request không có Authentication trong SecurityContext.
+        Spring Security FilterChain sẽ chặn nếu endpoint yêu cầu xác thực
+        (Trả về 401 Unauthorized / 403 Forbidden).
+    end note
+    FilterChain --> Client: HTTP 401 / 403 (nếu endpoint được bảo vệ)
+    deactivate FilterChain
+else #E8F5E9 Header hợp lệ (bắt đầu bằng "Bearer ")
+    JwtFilter -> JwtFilter: jwt = authHeader.substring(7)
+    JwtFilter -> JwtService: extractUsername(jwt)
+    activate JwtService
+    note right of JwtService
+        Giải mã Claims bằng secret key & kiểm tra Issuer.
+        Lấy Subject (username) từ Claims.
+    end note
+    JwtService --> JwtFilter: username
+    deactivate JwtService
+
+    alt #F5F5F5 username != null && SecurityContext.getAuthentication() == null
+        JwtFilter -> UserDetailsService: loadUserByUsername(username)
+        activate UserDetailsService
+        UserDetailsService -> UserRepo: findByUsername(username)
+        activate UserRepo
+        UserRepo --> UserDetailsService: User entity
+        deactivate UserRepo
+        UserDetailsService --> JwtFilter: UserDetails (UserCustom)
+        deactivate UserDetailsService
+
+        JwtFilter -> JwtService: isTokenValid(jwt, userDetails)
+        activate JwtService
+        note right of JwtService
+            Kiểm tra 2 điều kiện:
+            1. username.equals(userDetails.getUsername())
+            2. !isTokenExpired(jwt)
+        end note
+        JwtService --> JwtFilter: boolean (isValid)
+        deactivate JwtService
+
+        alt #E8F5E9 Token hợp lệ (isValid == true)
+            JwtFilter -> JwtFilter: Khởi tạo UsernamePasswordAuthenticationToken\n(userDetails, null, userDetails.getAuthorities())
+            JwtFilter -> JwtFilter: authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request))
+            JwtFilter -> SecurityContext: SecurityContextHolder.getContext().setAuthentication(authToken)
+            activate SecurityContext
+            SecurityContext --> JwtFilter: Lưu SecurityContext thành công
+            deactivate SecurityContext
+        else #FFEBEE Token không hợp lệ hoặc đã hết hạn
+            note right of JwtFilter
+                Không set Authentication vào SecurityContext.
+            end note
+        end
+    end
+
+    JwtFilter -> FilterChain: doFilter(request, response)
+    activate FilterChain
+    FilterChain -> Controller: Chuyển tiếp request đến Controller
+    activate Controller
+    Controller -> Controller: Xử lý nghiệp vụ
+    Controller --> FilterChain: Trả về kết quả
+    deactivate Controller
+    FilterChain --> Client: HTTP 200 OK kèm dữ liệu
+    deactivate FilterChain
+end
+
+deactivate JwtFilter
+
+@enduml

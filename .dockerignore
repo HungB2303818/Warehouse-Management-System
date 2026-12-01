@@ -6,7 +6,8 @@ target/
 .env.*
 !.env.example
 docs/
-HELP.md
+postman/
+scripts/
 mvnw
 mvnw.cmd
 .mvn/

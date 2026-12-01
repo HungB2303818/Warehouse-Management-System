@@ -1,0 +1,84 @@
+@startuml AuthRegisterSequence
+!theme plain
+autonumber
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+skinparam Shadowing false
+skinparam RoundCorner 8
+skinparam SequenceGroupBodyBackgroundColor #FFFFFF
+
+title Sơ đồ tuần tự: Đăng ký tài khoản (User Registration Flow)\nPOST /api/auth/register
+
+actor "Client\n(Web/Mobile/Postman)" as Client #E1F5FE
+boundary "AuthController" as Controller #E8EAF6
+control "AuthServiceImpl" as AuthService #EDE7F6
+database "UserRepository" as UserRepo #E0F2F1
+control "PasswordEncoder\n(BCrypt)" as PasswordEncoder #FFF3E0
+database "EmployeeRepository" as EmployeeRepo #E0F2F1
+control "UserMapper" as UserMapper #F3E5F5
+control "JwtService" as JwtService #FFF8E1
+boundary "GlobalExceptionHandler" as ExceptionHandler #FFEBEE
+
+Client -> Controller: POST /api/auth/register\n(RegisterRequest: username, password, email, fullName, phone,...)
+activate Controller
+
+Controller -> AuthService: register(request)
+activate AuthService
+
+AuthService -> UserRepo: existsUserByUsername(request.username())
+activate UserRepo
+UserRepo --> AuthService: boolean
+deactivate UserRepo
+
+alt #FFEBEE Username đã tồn tại (exists == true)
+    AuthService -> AuthService: ném DuplicateResourceException("Username đã tồn tại")
+    AuthService --> ExceptionHandler: DuplicateResourceException
+    activate ExceptionHandler
+    ExceptionHandler --> Client: HTTP 409 Conflict\n(ErrorResponse: timestamp, status=409, message)
+    deactivate ExceptionHandler
+else #E8F5E9 Username hợp lệ (exists == false)
+    AuthService -> PasswordEncoder: encode(request.password())
+    activate PasswordEncoder
+    PasswordEncoder --> AuthService: passwordHash (BCrypt string)
+    deactivate PasswordEncoder
+
+    AuthService -> AuthService: Build User entity\n(role=STAFF, status=ACTIVE, passwordHash,...)
+    AuthService -> UserRepo: save(user)
+    activate UserRepo
+    UserRepo --> AuthService: saved User (có userId)
+    deactivate UserRepo
+
+    AuthService -> AuthService: Build Employee entity\n(fullName, address, phone, birthDate, gender, user)
+    AuthService -> EmployeeRepo: save(employee)
+    activate EmployeeRepo
+    EmployeeRepo --> AuthService: saved Employee
+    deactivate EmployeeRepo
+
+    AuthService -> AuthService: user.setEmployee(employee) (đồng bộ quan hệ)
+    AuthService -> AuthService: Khởi tạo new UserCustom(user)
+
+    AuthService -> UserMapper: toResponse(user)
+    activate UserMapper
+    UserMapper --> AuthService: UserResponse DTO
+    deactivate UserMapper
+
+    AuthService -> JwtService: generateToken(userCustom, user.getUserId(), user.getRole().name())
+    activate JwtService
+    note right of JwtService
+        1. Tạo claims: userId, role
+        2. Set subject = username
+        3. Set issuer & expirationMs
+        4. Ký token bằng thuật toán HS256
+           với secret key (getSignInKey)
+    end note
+    JwtService --> AuthService: jwtToken (chuỗi JWT String)
+    deactivate JwtService
+
+    AuthService --> Controller: new AuthResponse(jwtToken, response)
+    deactivate AuthService
+
+    Controller --> Client: HTTP 200 OK\n(AuthResponse: accessToken, user info)
+    deactivate Controller
+end
+
+@enduml

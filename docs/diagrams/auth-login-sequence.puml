@@ -1,0 +1,100 @@
+@startuml AuthLoginSequence
+!theme plain
+autonumber
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+skinparam Shadowing false
+skinparam RoundCorner 8
+skinparam SequenceGroupBodyBackgroundColor #FFFFFF
+
+title Sơ đồ tuần tự: Đăng nhập & Xác thực (User Login / Authenticate Flow)\nPOST /api/auth/authenticate
+
+actor "Client\n(Web/Mobile/Postman)" as Client #E1F5FE
+boundary "AuthController" as Controller #E8EAF6
+control "AuthServiceImpl" as AuthService #EDE7F6
+control "AuthenticationManager" as AuthManager #FFF3E0
+control "DaoAuthenticationProvider" as AuthProvider #FFF3E0
+control "UserDetailsServiceImpl" as UserDetailsService #EDE7F6
+database "UserRepository" as UserRepo #E0F2F1
+control "PasswordEncoder\n(BCrypt)" as PasswordEncoder #FFF3E0
+control "UserMapper" as UserMapper #F3E5F5
+control "JwtService" as JwtService #FFF8E1
+
+Client -> Controller: POST /api/auth/authenticate\n(AuthRequest: username, password)
+activate Controller
+
+Controller -> AuthService: authenticate(request)
+activate AuthService
+
+AuthService -> AuthManager: authenticate(new UsernamePasswordAuthenticationToken(username, password))
+activate AuthManager
+
+AuthManager -> AuthProvider: authenticate(authenticationToken)
+activate AuthProvider
+
+AuthProvider -> UserDetailsService: loadUserByUsername(request.username())
+activate UserDetailsService
+
+UserDetailsService -> UserRepo: findByUsername(username)
+activate UserRepo
+UserRepo --> UserDetailsService: Optional<User>
+deactivate UserRepo
+
+alt #FFEBEE Không tìm thấy user (User not found)
+    UserDetailsService --> AuthProvider: ném UsernameNotFoundException("User not found!")
+    AuthProvider --> AuthManager: ném AuthenticationException
+    AuthManager --> AuthService: ném AuthenticationException
+    AuthService --> Controller: AuthenticationException
+    Controller --> Client: HTTP 401 Unauthorized / Bad Credentials
+else #E8F5E9 Tìm thấy user
+    UserDetailsService --> AuthProvider: trả về new UserCustom(user)
+    deactivate UserDetailsService
+
+    AuthProvider -> PasswordEncoder: matches(rawPassword, userCustom.getPassword())
+    activate PasswordEncoder
+    PasswordEncoder --> AuthProvider: boolean (mật khẩu khớp hay không)
+    deactivate PasswordEncoder
+
+    alt #FFEBEE Sai mật khẩu (Password mismatch)
+        AuthProvider --> AuthManager: ném BadCredentialsException("Bad credentials")
+        AuthManager --> AuthService: ném BadCredentialsException
+        AuthService --> Controller: BadCredentialsException
+        Controller --> Client: HTTP 401 Unauthorized / Bad Credentials
+    else #E8F5E9 Mật khẩu chính xác (Password matches)
+        AuthProvider --> AuthManager: trả về đối tượng Authentication (authenticated = true)
+        deactivate AuthProvider
+        AuthManager --> AuthService: xác thực thành công (Authentication)
+        deactivate AuthManager
+
+        AuthService -> UserRepo: findByUsername(request.username())
+        activate UserRepo
+        UserRepo --> AuthService: User entity
+        deactivate UserRepo
+
+        AuthService -> AuthService: Khởi tạo new UserCustom(user)
+
+        AuthService -> UserMapper: toResponse(user)
+        activate UserMapper
+        UserMapper --> AuthService: UserResponse DTO
+        deactivate UserMapper
+
+        AuthService -> JwtService: generateToken(userCustom, user.getUserId(), user.getRole().name())
+        activate JwtService
+        note right of JwtService
+            1. Put claims: userId, role
+            2. Set subject = username
+            3. Set issuer, issueDate, expirationDate
+            4. Ký HMAC-SHA256 với secret key
+        end note
+        JwtService --> AuthService: jwtToken (Access Token)
+        deactivate JwtService
+
+        AuthService --> Controller: new AuthResponse(jwtToken, response)
+        deactivate AuthService
+
+        Controller --> Client: HTTP 200 OK\n(AuthResponse: accessToken, user info)
+        deactivate Controller
+    end
+end
+
+@enduml

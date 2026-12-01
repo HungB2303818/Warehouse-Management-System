@@ -1,0 +1,140 @@
+@startuml CreateImportReceiptSequence
+!theme plain
+autonumber
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+skinparam Shadowing false
+skinparam RoundCorner 8
+skinparam SequenceGroupBodyBackgroundColor #FFFFFF
+
+title Sơ đồ tuần tự: Tạo phiếu nhập kho (Create Import Receipt Flow)\nPOST /api/imports
+
+box "Client" #F5F5F5
+actor "Client\n(Web/Mobile/Postman)" as Client #E1F5FE
+end box
+
+box "Security & Controller Layer" #E8EAF6
+control "JwtAuthenticationFilter" as JwtFilter #EDE7F6
+boundary "ImportReceiptController" as Controller #E8EAF6
+end box
+
+box "Service & Mapper Layer" #EDE7F6
+control "ImportReceiptServiceImpl" as ImportService #EDE7F6
+control "ImportReceiptMapper" as ImportMapper #F3E5F5
+control "BatchServiceImpl" as BatchService #FFF8E1
+end box
+
+box "Data Access Layer (JPA / DB)" #E0F2F1
+database "ImportReceiptRepository" as ImportRepo #E0F2F1
+database "BatchRepository" as BatchRepo #E0F2F1
+end box
+
+Client -> JwtFilter: POST /api/imports\n[Header: Authorization: Bearer <token>]\n[Body: ImportReceiptRequest (employeeId, supplierId, details)]
+activate JwtFilter
+
+note right of JwtFilter
+    Xác thực JWT token hợp lệ
+    và thiết lập SecurityContext
+end note
+
+JwtFilter -> Controller: Chuyển tiếp Request đã xác thực\n(@Valid ImportReceiptRequest)
+deactivate JwtFilter
+activate Controller
+
+Controller -> ImportService: create(importReceiptRequest)
+activate ImportService
+
+note over ImportService
+    Bắt đầu Transaction (@Transactional)
+end note
+
+' Bước 1: Mapping DTO -> Entity
+ImportService -> ImportMapper: toEntity(request)
+activate ImportMapper
+note right of ImportMapper
+    Map employeeId -> employee.employeeId
+    Map supplierId -> supplier.supplierId
+    Map List<ImportDetailRequest> -> List<ImportDetail>
+    (gán product.productId)
+end note
+ImportMapper --> ImportService: ImportReceipt entity (chứa list ImportDetail)
+deactivate ImportMapper
+
+' Bước 2: Kiểm tra danh sách chi tiết (BR-IMPORT-001)
+alt #FFEBEE details rỗng hoặc null (details == null || details.isEmpty())
+    ImportService -> ImportService: ném IllegalArgumentException\n("Import receipt must contain atleast 1 item")
+    ImportService --> Controller: IllegalArgumentException
+    Controller --> Client: HTTP 400 Bad Request / Error Response
+else #E8F5E9 details hợp lệ (có ít nhất 1 item)
+    ' Bước 3: Tính toán Subtotal và Total Amount
+    group Tính toán thành tiền & thiết lập quan hệ 2 chiều
+        ImportService -> ImportService: totalAmount = BigDecimal.ZERO
+        loop Duyệt qua từng ImportDetail trong receipt.getDetails()
+            ImportService -> ImportService: subtotal = detail.getUnitPrice() * detail.getQuantity()
+            ImportService -> ImportService: detail.setSubtotal(subtotal)
+            ImportService -> ImportService: totalAmount = totalAmount + subtotal
+            ImportService -> ImportService: detail.setImportReceipt(receipt) (quan hệ 2 chiều)
+        end
+        ImportService -> ImportService: receipt.setTotalAmount(totalAmount)
+    end
+
+    ' Bước 4: Lưu ImportReceipt và ImportDetails vào DB
+    ImportService -> ImportRepo: save(receipt)
+    activate ImportRepo
+    note right of ImportRepo
+        1. Insert vào bảng 'import_receipts'
+           (sinh import_id, created_at)
+        2. CascadeType.ALL tự động Insert
+           các bản ghi vào bảng 'import_details'
+    end note
+    ImportRepo --> ImportService: savedReceipt (đã có importId & createdAt)
+    deactivate ImportRepo
+
+    ' Bước 5: Tạo các lô hàng Batch từ từng ImportDetail
+    group Tạo Batch cho từng dòng chi tiết (BR-IMPORT-007, BR-IMPORT-008)
+        ImportService -> ImportService: detailIndex = 1
+        loop Duyệt qua từng ImportDetail trong savedReceipt.getDetails()
+            ImportService -> BatchService: createFromImportDetail(detail, detailIndex++)
+            activate BatchService
+
+            BatchService -> BatchService: generateBatchNumber(receipt, detailIndex)\nFormat: "IMP%05d-B%02d" (ví dụ: IMP00001-B01)
+            
+            BatchService -> BatchService: Build Batch entity:\n- batchNumber: IMP00001-B01\n- product: detail.getProduct()\n- importDetail: detail\n- importDate: receipt.getCreatedAt()\n- expiryDate: detail.getExpiryDate()\n- remainingQuantity: detail.getQuantity()
+
+            BatchService -> BatchRepo: save(batch)
+            activate BatchRepo
+            note right of BatchRepo
+                Insert vào bảng 'batches'
+                quản lý hạn sử dụng & tồn kho lô
+            end note
+            BatchRepo --> BatchService: saved Batch
+            deactivate BatchRepo
+
+            BatchService --> ImportService: BatchResponse
+            deactivate BatchService
+        end
+    end
+
+    ' Bước 6: Map kết quả trả về
+    ImportService -> ImportMapper: toResponse(savedReceipt)
+    activate ImportMapper
+    note right of ImportMapper
+        Map savedReceipt sang ImportReceiptResponse
+        (kèm thông tin employeeName, supplierName,
+        totalAmount, createdAt và details)
+    end note
+    ImportMapper --> ImportService: ImportReceiptResponse DTO
+    deactivate ImportMapper
+
+    note over ImportService
+        Commit Transaction thành công
+    end note
+
+    ImportService --> Controller: ImportReceiptResponse
+    deactivate ImportService
+
+    Controller --> Client: HTTP 201 CREATED\n(Body: ImportReceiptResponse JSON)
+    deactivate Controller
+end
+
+@enduml

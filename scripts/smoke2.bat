@@ -1,7 +1,7 @@
 @echo off
 set "JAVA_HOME=C:\Program Files\Java\jdk-22"
 set "PATH=%JAVA_HOME%\bin;%PATH%"
-cd /d E:\warehouse-management-system\warehouse-management-system
+cd /d "%~dp0\.."
 echo ==== TEST A: prod, no env vars ====
 set SPRING_PROFILES_ACTIVE=prod
 java -jar target\warehouse-management-system-0.0.1-SNAPSHOT.jar --server.port=18081 2>&1 | findstr /C:"Missing required" /C:"env:" /C:"for profile"

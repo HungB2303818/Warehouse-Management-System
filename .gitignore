@@ -1,5 +1,11 @@
+### Build outputs ###
 target/
 out/
+build/
+!**/src/main/**/target/
+!**/src/test/**/target/
+!**/src/main/**/build/
+!**/src/test/**/build/
 .mvn/wrapper/maven-wrapper.jar
 
 ### Environment / secrets ###
@@ -8,13 +14,20 @@ out/
 !.env.example
 *.pem
 *.key
+application-local.yml
+application-local.properties
 
 ### IDE & OS ###
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
 .DS_Store
 Thumbs.db
 *.log
 
-### STS / NetBeans / VS Code ###
+### STS / NetBeans ###
 .apt_generated
 .classpath
 .factorypath
@@ -22,7 +35,6 @@ Thumbs.db
 .settings
 .springBeans
 .sts4-cache
-.vscode/
 /nbproject/private/
 /nbbuild/
 /dist/
