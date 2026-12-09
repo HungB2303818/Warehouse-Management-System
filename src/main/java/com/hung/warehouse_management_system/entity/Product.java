@@ -7,7 +7,6 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -24,9 +23,6 @@ public class Product {
 
     @Column(nullable = false, unique = true)
     private String name;
-
-    @Column(name="stock_quantity", precision=10, scale=2)
-    private BigDecimal stockQuantity;
 
     @Enumerated(EnumType.STRING)
     private Unit unit;

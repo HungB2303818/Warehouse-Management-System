@@ -21,6 +21,8 @@ public interface ProductMapper {
     @Mapping(target = "category", ignore = true)
     Product toEntity(ProductCreateRequest request);
 
+    // stockQuantity is derived from batches by ProductService, not stored on Product
+    @Mapping(target = "stockQuantity", ignore = true)
     ProductResponse toResponse(Product product);
 
     void updateProduct(ProductUpdateRequest request,

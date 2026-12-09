@@ -379,8 +379,8 @@ Tạo phiếu nhập:
 
 1. Tạo ImportReceipt
 2. Tạo ImportDetail
-3. Tạo Batch
-4. Cập nhật tồn kho
+3. Tạo Batch (số lượng lô = số lượng dòng nhập)
+4. Tồn kho tăng theo Batch mới (không cập nhật cột nào trên Product)
 
 Nếu bất kỳ bước nào thất bại:
 
@@ -390,20 +390,56 @@ Nếu bất kỳ bước nào thất bại:
 
 # 9. Inventory Architecture
 
-Tồn kho được quản lý dựa trên Product và Batch.
+Tồn kho được lưu duy nhất ở Batch (`batches.remaining_quantity`). Product không lưu số lượng tồn (chuẩn 3NF).
 
 Batch chứa:
 
 * Mã lô hàng
 * Ngày nhập
 * Ngày hết hạn
-* Số lượng hiện tại
+* Số lượng còn lại
 
 Mục đích:
 
 * Theo dõi tồn kho
 * Kiểm soát hạn sử dụng
-* Hỗ trợ xuất kho FIFO
+* Hỗ trợ xuất kho FEFO (hết hạn sớm xuất trước)
+
+Tính tồn kho của sản phẩm:
+
+* `ProductServiceImpl` gọi `BatchRepository.sumAvailableByProductIds(...)` (một truy vấn `GROUP BY` cho cả trang) rồi gán vào `ProductResponse.stockQuantity`.
+* Chỉ tính lô còn hàng và chưa hết hạn.
+* Xuất kho dùng `BatchRepository.findExportableForUpdate(...)`: lọc lô hết hạn, sắp xếp FEFO, khóa `PESSIMISTIC_WRITE` để tránh trừ vượt khi xuất đồng thời.
+
+Chi tiết schema và quy ước: xem `database-schema.md` (mục Normalization & Inventory Design) và `business-rule.md` (mục Inventory Rules).
+
+---
+
+# 9a. Pagination Rules
+
+Danh sách có thể lớn phải phân trang phía server, không trả toàn bộ rồi lọc ở client.
+
+* Endpoint danh sách phân trang: `GET /api/<resource>?page=0&size=12&keyword=...`
+  * `page` bắt đầu từ 0, `size` mặc định 12, tối đa 100.
+  * Có thể thêm bộ lọc theo từng resource (ví dụ sản phẩm: `keyword` theo tên sản phẩm/danh mục, `status`).
+  * Sắp xếp mặc định cố định ở controller (sản phẩm: theo `name`, rồi `productId`).
+* Response dùng `PageResponse<T>` (`dto/common`), không trả `PageImpl` của Spring:
+
+```json
+{
+  "content": [],
+  "page": 0,
+  "size": 12,
+  "totalElements": 0,
+  "totalPages": 0,
+  "first": true,
+  "last": true
+}
+```
+
+* Endpoint không phân trang `GET /api/<resource>/all` chỉ dành cho dropdown và dashboard cần toàn bộ dữ liệu. Không dùng cho bảng hiển thị.
+* Trạng thái hiện tại: áp dụng cho **Product** (`GET /api/products` phân trang, `GET /api/products/all` không phân trang). Các resource khác sẽ áp dụng cùng quy ước khi cần.
+* Frontend: `useProductsPage` (phân trang, `keepPreviousData`) cho bảng sản phẩm; `useProducts` (toàn bộ) cho dropdown và dashboard. Tìm kiếm debounce 300ms và reset về trang 0 khi đổi từ khóa.
 
 ---
 

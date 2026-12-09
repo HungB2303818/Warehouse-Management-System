@@ -36,6 +36,18 @@ Sản phẩm ngừng kinh doanh (INACTIVE) không được xuất hiện trong p
 
 ---
 
+## BR-PRODUCT-005
+
+Sản phẩm không lưu số lượng tồn. Tồn kho của sản phẩm được tính từ Batch (xem BR-INVENTORY-005, BR-INVENTORY-006).
+
+---
+
+## BR-PRODUCT-006
+
+Danh sách sản phẩm cho bảng/lưới hiển thị phải được phân trang phía server (xem mục Pagination Rules trong architecture.md).
+
+---
+
 # 3. Category Management
 
 ## BR-CATEGORY-001
@@ -164,8 +176,8 @@ Hệ thống phải:
 
 1. Tạo ImportReceipt
 2. Tạo ImportDetails
-3. Tạo Batch tương ứng
-4. Cập nhật tồn kho
+3. Tạo Batch tương ứng (mỗi dòng nhập một lô)
+4. Tồn kho tăng tương ứng do Batch mới (không có bước cập nhật riêng trên Product)
 
 Tất cả phải nằm trong cùng transaction.
 
@@ -204,23 +216,46 @@ Tồn kho không được âm.
 
 ## BR-INVENTORY-002
 
-Sau khi nhập hàng:
+Sau khi nhập hàng, số lượng của lô mới (`batch.remaining_quantity`) bằng số lượng dòng nhập:
 
-stock = stock + quantity
+batch.remaining_quantity = import_detail.quantity
 
 ---
 
 ## BR-INVENTORY-003
 
-Sau khi xuất hàng:
+Sau khi xuất hàng, số lượng của các lô được chọn bị trừ:
 
-stock = stock - quantity
+batch.remaining_quantity = batch.remaining_quantity - deducted_quantity
 
 ---
 
 ## BR-INVENTORY-004
 
-Không được xuất vượt quá tồn kho hiện tại.
+Không được xuất vượt quá tồn kho khả dụng hiện tại (tổng lô còn hàng và chưa hết hạn).
+
+---
+
+## BR-INVENTORY-005
+
+Tồn kho chỉ được lưu ở Batch (`batches.remaining_quantity`). Bảng `products` không được có cột số lượng tồn.
+
+---
+
+## BR-INVENTORY-006
+
+Tồn kho của một sản phẩm là dữ liệu suy diễn, luôn được tính từ Batch:
+
+stock(product) = SUM(batch.remaining_quantity)
+với batch.product = product, batch.remaining_quantity > 0 và batch.expiry_date >= ngày hiện tại
+
+Lô đã hết hạn không được tính vào tồn kho khả dụng.
+
+---
+
+## BR-INVENTORY-007
+
+API trả danh sách sản phẩm phải tính tồn kho của cả trang bằng một truy vấn tổng hợp (không truy vấn riêng từng sản phẩm). Client không được ghi trực tiếp số lượng tồn của sản phẩm (không có trường tồn kho trong request tạo/sửa sản phẩm).
 
 ---
 
@@ -282,23 +317,23 @@ total_amount = SUM(all subtotals)
 
 ## BR-EXPORT-008
 
-Xuất kho phải tuân thủ nguyên tắc FIFO.
+Xuất kho phải tuân thủ nguyên tắc FEFO.
 
-FIFO (First In First Out):
+FEFO (First Expired First Out):
 
-Batch được nhập sớm hơn sẽ được xuất trước.
+Lô có hạn sử dụng (`expiry_date`) sớm hơn được xuất trước. Nếu cùng hạn sử dụng thì lô nhập sớm hơn (`import_date`), rồi `id` nhỏ hơn, được xuất trước.
 
 Ví dụ:
 
 Batch A:
 
 * Quantity: 100
-* Import Date: 01/01
+* Expiry Date: 01/03
 
 Batch B:
 
 * Quantity: 100
-* Import Date: 10/01
+* Expiry Date: 10/03
 
 Xuất 120:
 
@@ -311,7 +346,7 @@ Kết quả:
 
 ## BR-EXPORT-009
 
-Không được xuất từ Batch đã hết hạn.
+Không được xuất từ Batch đã hết hạn (`expiry_date` nhỏ hơn ngày hiện tại). Các lô này bị loại khỏi truy vấn chọn lô khi xuất.
 
 ---
 
@@ -321,10 +356,10 @@ Sau khi xuất thành công:
 
 1. Tạo ExportReceipt
 2. Tạo ExportDetails
-3. Trừ số lượng Batch
-4. Cập nhật tồn kho
+3. Trừ số lượng Batch (`remaining_quantity`)
+4. Ghi vết ExportBatchDetail
 
-Tất cả phải nằm trong cùng transaction.
+Tất cả phải nằm trong cùng transaction. Các Batch được chọn phải bị khóa ghi (`PESSIMISTIC_WRITE`) để hai phiếu xuất đồng thời không trừ vượt số lượng lô.
 
 ---
 
@@ -356,7 +391,7 @@ Batch hết hạn không được sử dụng cho giao dịch xuất mới.
 
 ## BR-BATCH-005
 
-Batch được sắp xếp theo Import Date khi thực hiện FIFO.
+Batch được sắp xếp theo Expiry Date (rồi Import Date) khi thực hiện FEFO.
 
 ---
 
@@ -407,8 +442,8 @@ Không trả stack trace cho client.
 Các nghiệp vụ sau phải chạy trong transaction:
 
 * Create Import Receipt
-* Create Export Receipt
-* Update Inventory
+* Create Export Receipt (bao gồm trừ Batch)
+* Adjust Batch quantity
 
 ---
 

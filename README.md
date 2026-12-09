@@ -15,7 +15,7 @@ RESTful API quản lý kho hàng được xây dựng bằng **Java 21** và **S
 | **Người dùng** | `/api/users` | Quản lý tài khoản người dùng, xem thông tin tài khoản hiện tại (`/me`). |
 | **Nhân viên** | `/api/employees` | Thêm, sửa, xóa và tra cứu danh sách nhân viên. |
 | **Danh mục** | `/api/categories` | Quản lý danh mục sản phẩm. |
-| **Sản phẩm** | `/api/products` | Quản lý thông tin sản phẩm, đơn vị tính, tồn kho và trạng thái kinh doanh. |
+| **Sản phẩm** | `/api/products` | Quản lý thông tin sản phẩm, đơn vị tính và trạng thái. Danh sách phân trang phía server (`page`, `size`, `keyword`, `status`); `/api/products/all` trả toàn bộ cho dropdown. Tồn kho (`stockQuantity`) được tính từ các lô, không lưu trên sản phẩm. |
 | **Nhà cung cấp** | `/api/suppliers` | Quản lý thông tin và trạng thái nhà cung cấp. |
 | **Khách hàng** | `/api/customers` | Quản lý khách hàng và tra cứu theo người liên hệ (`/contact-person`). |
 | **Nhập kho** | `/api/imports` | Tạo và tra cứu phiếu nhập kho; tự động tạo mới các lô hàng (`Batch`) kèm hạn sử dụng và số lượng tồn. |
@@ -56,7 +56,7 @@ RESTful API quản lý kho hàng được xây dựng bằng **Java 21** và **S
 │   │   │   ├── security/        # JwtService, JwtAuthenticationFilter, UserDetailsServiceImpl
 │   │   │   └── service/         # Business logic (Interface + Impl)
 │   │   └── resources/
-│   │       ├── db/migration/    # Flyway SQL migrations (V1, V2, V3)
+│   │       ├── db/migration/    # Flyway SQL migrations (V1 - V4)
 │   │       ├── application.properties
 │   │       ├── application-dev.properties
 │   │       └── application-prod.properties
@@ -102,7 +102,7 @@ Docker Compose sẽ khởi tạo đồng thời container **MySQL 8** và contai
 
 4. **Build và khởi chạy:**
    ```bash
-   docker compose up --build
+   docker compose --profile full up --build
    ```
 
 5. **Kiểm tra trạng thái:**
@@ -111,14 +111,15 @@ Docker Compose sẽ khởi tạo đồng thời container **MySQL 8** và contai
 
 ---
 
-### Cách 2: Chạy trực tiếp trên máy Local (Dev profile)
+### Cách 2: Chạy Backend Local kết nối Docker MySQL (Dev profile)
 
-1. **Chuẩn bị Database MySQL 8:**
-   - Tạo schema rỗng tên `warehouse`:
-     ```sql
-     CREATE DATABASE IF NOT EXISTS warehouse CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-     ```
-   - Kiểm tra thông tin kết nối trong [application-dev.properties](src/main/resources/application-dev.properties) (mặc định: `localhost:3306/warehouse`, user `root`, password `root`).
+1. **Khởi động Docker MySQL:**
+   ```bash
+   cp .env.example .env   # điền DB_PASSWORD và JWT_SECRET nếu chưa có
+   docker compose up -d
+   ```
+   - Docker MySQL lắng nghe tại `127.0.0.1:3307` (tránh xung đột cổng `3306` local) và tạo sẵn schema `warehouse`.
+   - Thông tin kết nối mặc định được cấu hình trong [application-dev.properties](src/main/resources/application-dev.properties).
 
 2. **Cài đặt dependencies & chạy ứng dụng:**
    ```bash

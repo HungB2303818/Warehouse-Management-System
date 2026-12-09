@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -87,11 +88,9 @@ public class ExportReceiptServiceImpl implements ExportReceiptService {
             ExportDetail detail,
             BigDecimal requestedQty) {
 
+        // FEFO: only non-expired batches with stock, earliest expiry first, rows locked
         List<Batch> batches =
-                batchRepo.findByProduct_ProductIdAndRemainingQuantityGreaterThanOrderByExpiryDateAsc(
-                        product.getProductId(),
-                        BigDecimal.ZERO
-                );
+                batchRepo.findExportableForUpdate(product.getProductId(), LocalDate.now());
         BigDecimal remainingToDeduct = requestedQty;
 
         for (Batch batch : batches) {
