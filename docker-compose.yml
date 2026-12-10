@@ -2,7 +2,8 @@
 # profile, MySQL 8 as the database.
 #
 #   cp .env.example .env      # then fill in JWT_SECRET
-#   docker compose up --build
+#   docker compose up -d                    # MySQL only (for local mvn / IDE runs)
+#   docker compose --profile full up --build  # Full stack (MySQL + prod backend)
 #   curl http://localhost:10000/actuator/health
 #
 # Secrets come from .env (gitignored) or the shell environment, never from this
@@ -25,12 +26,18 @@ services:
       retries: 30
       start_period: 30s
     # The database is a throwaway for local runs, so keep it off the host disk.
+    # Bind only to loopback so host tools / local mvn runs connect to Docker MySQL
+    # without conflicting with any local MySQL on 3306 or exposing DB to LAN.
+    ports:
+      - "127.0.0.1:${DB_PORT:-3307}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    restart: unless-stopped
     networks:
       - warehouse-net
 
   app:
+    profiles: ["full"]
     build: .
     image: warehouse:test
     depends_on:
