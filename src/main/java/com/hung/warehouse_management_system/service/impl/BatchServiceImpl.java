@@ -10,6 +10,7 @@ import com.hung.warehouse_management_system.repository.BatchRepository;
 import com.hung.warehouse_management_system.service.BatchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -48,12 +49,14 @@ public class BatchServiceImpl implements BatchService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<BatchResponse> getAll(){
         List<Batch> batches = batchRepository.findAll();
         return batchMapper.toResponseList(batches);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public BatchResponse getById(Long id){
         Batch batch = batchRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("Batch not found")
@@ -62,6 +65,7 @@ public class BatchServiceImpl implements BatchService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<BatchResponse> getBatchByProductId(Long productId){
         List<Batch> batches = batchRepository.findByProduct_ProductId(productId);
         return batchMapper.toResponseList(batches);

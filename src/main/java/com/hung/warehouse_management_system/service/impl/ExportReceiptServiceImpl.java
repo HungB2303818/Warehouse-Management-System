@@ -127,6 +127,7 @@ public class ExportReceiptServiceImpl implements ExportReceiptService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ExportReceiptResponse> getAll(){
         List<ExportReceipt> exportReceipts = exportReceiptRepo.findAll();
         return exportReceiptMapper.toResponseList(exportReceipts);
