@@ -11,6 +11,8 @@ import java.math.BigDecimal;
 public class ProductResponse {
     private Long productId;
     private String name;
+    private String imageUrl;
+    private String imagePublicId;
     private BigDecimal stockQuantity;
     private Unit unit;
     private ProductStatus status;

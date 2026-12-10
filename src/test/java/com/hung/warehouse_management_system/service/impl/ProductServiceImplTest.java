@@ -1,18 +1,25 @@
 package com.hung.warehouse_management_system.service.impl;
 
+import com.hung.warehouse_management_system.dto.product.ProductCreateRequest;
 import com.hung.warehouse_management_system.dto.product.ProductResponse;
+import com.hung.warehouse_management_system.dto.product.ProductUpdateRequest;
+import com.hung.warehouse_management_system.entity.Category;
 import com.hung.warehouse_management_system.entity.Product;
+import com.hung.warehouse_management_system.enums.Unit;
 import com.hung.warehouse_management_system.exception.custom.ResourceNotFoundException;
 import com.hung.warehouse_management_system.mapper.ProductMapper;
 import com.hung.warehouse_management_system.repository.BatchRepository;
 import com.hung.warehouse_management_system.repository.CategoryRepository;
 import com.hung.warehouse_management_system.repository.ProductRepository;
 import com.hung.warehouse_management_system.repository.ProductStockView;
+import com.hung.warehouse_management_system.service.MediaService;
+import com.hung.warehouse_management_system.service.event.ProductImageCleanupEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
@@ -26,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,6 +49,10 @@ class ProductServiceImplTest {
     private CategoryRepository categoryRepository;
     @Mock
     private BatchRepository batchRepository;
+    @Mock
+    private MediaService mediaService;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private ProductServiceImpl productService;
@@ -118,5 +130,108 @@ class ProductServiceImplTest {
 
         assertThatThrownBy(() -> productService.getById(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void create_validatesImageUrlAndNormalizesFields() {
+        var req = new ProductCreateRequest();
+        req.setName("Apple");
+        req.setUnit(Unit.BOX);
+        req.setCategoryId(1L);
+        req.setImageUrl("  https://res.cloudinary.com/demo/image/upload/apple.jpg  ");
+        req.setImagePublicId("  warehouse/products/apple  ");
+
+        Product mapped = new Product();
+        mapped.setName("Apple");
+        Category category = new Category();
+        category.setCategoryId(1L);
+
+        when(productRepository.existsByName("Apple")).thenReturn(false);
+        when(productMapper.toEntity(req)).thenReturn(mapped);
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(productRepository.save(mapped)).thenAnswer(inv -> {
+            mapped.setProductId(10L);
+            return mapped;
+        });
+        when(batchRepository.sumAvailableByProductIds(anyCollection(), any(LocalDate.class))).thenReturn(List.of());
+        when(productMapper.toResponse(mapped)).thenReturn(response(10L));
+
+        productService.create(req);
+
+        verify(mediaService).validateImageUrl("https://res.cloudinary.com/demo/image/upload/apple.jpg");
+        assertThat(mapped.getImageUrl()).isEqualTo("https://res.cloudinary.com/demo/image/upload/apple.jpg");
+        assertThat(mapped.getImagePublicId()).isEqualTo("warehouse/products/apple");
+    }
+
+    @Test
+    void create_invalidImageUrl_rejectsBeforeSaving() {
+        var req = new ProductCreateRequest();
+        req.setName("Apple");
+        req.setUnit(Unit.BOX);
+        req.setCategoryId(1L);
+        req.setImageUrl("http://insecure.example.com/apple.jpg");
+
+        when(productRepository.existsByName("Apple")).thenReturn(false);
+        when(productMapper.toEntity(req)).thenReturn(new Product());
+        doThrow(new IllegalArgumentException("imageUrl must be an HTTPS Cloudinary URL"))
+                .when(mediaService).validateImageUrl("http://insecure.example.com/apple.jpg");
+
+        assertThatThrownBy(() -> productService.create(req))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void update_replacingImage_publishesCleanupEventForOldPublicId() {
+        Product existing = product(5L);
+        existing.setImageUrl("https://res.cloudinary.com/demo/image/upload/old.jpg");
+        existing.setImagePublicId("warehouse/products/old");
+
+        var req = new ProductUpdateRequest();
+        req.setImageUrl("https://res.cloudinary.com/demo/image/upload/new.jpg");
+        req.setImagePublicId("warehouse/products/new");
+
+        when(productRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(batchRepository.sumAvailableByProductIds(anyCollection(), any(LocalDate.class))).thenReturn(List.of());
+        when(productMapper.toResponse(existing)).thenReturn(response(5L));
+
+        productService.update(5L, req);
+
+        verify(mediaService).validateImageUrl("https://res.cloudinary.com/demo/image/upload/new.jpg");
+        assertThat(existing.getImageUrl()).isEqualTo("https://res.cloudinary.com/demo/image/upload/new.jpg");
+        assertThat(existing.getImagePublicId()).isEqualTo("warehouse/products/new");
+        verify(eventPublisher).publishEvent(new ProductImageCleanupEvent("warehouse/products/old"));
+    }
+
+    @Test
+    void update_blankImageUrl_clearsImageAndPublishesCleanup() {
+        Product existing = product(5L);
+        existing.setImageUrl("https://res.cloudinary.com/demo/image/upload/old.jpg");
+        existing.setImagePublicId("warehouse/products/old");
+
+        var req = new ProductUpdateRequest();
+        req.setImageUrl("");
+
+        when(productRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(batchRepository.sumAvailableByProductIds(anyCollection(), any(LocalDate.class))).thenReturn(List.of());
+        when(productMapper.toResponse(existing)).thenReturn(response(5L));
+
+        productService.update(5L, req);
+
+        assertThat(existing.getImageUrl()).isNull();
+        assertThat(existing.getImagePublicId()).isNull();
+        verify(eventPublisher).publishEvent(new ProductImageCleanupEvent("warehouse/products/old"));
+    }
+
+    @Test
+    void delete_publishesCleanupEventWhenProductHasImagePublicId() {
+        Product existing = product(8L);
+        existing.setImagePublicId("warehouse/products/apple");
+        when(productRepository.findById(8L)).thenReturn(Optional.of(existing));
+
+        productService.delete(8L);
+
+        verify(productRepository).delete(existing);
+        verify(eventPublisher).publishEvent(new ProductImageCleanupEvent("warehouse/products/apple"));
     }
 }

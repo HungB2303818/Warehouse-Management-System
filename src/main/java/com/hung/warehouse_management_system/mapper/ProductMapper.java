@@ -25,6 +25,8 @@ public interface ProductMapper {
     @Mapping(target = "stockQuantity", ignore = true)
     ProductResponse toResponse(Product product);
 
+    @Mapping(target = "imageUrl", ignore = true)
+    @Mapping(target = "imagePublicId", ignore = true)
     void updateProduct(ProductUpdateRequest request,
                        @MappingTarget Product product);
 

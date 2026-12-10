@@ -14,8 +14,11 @@ import com.hung.warehouse_management_system.repository.BatchRepository;
 import com.hung.warehouse_management_system.repository.CategoryRepository;
 import com.hung.warehouse_management_system.repository.ProductRepository;
 import com.hung.warehouse_management_system.repository.ProductStockView;
+import com.hung.warehouse_management_system.service.MediaService;
 import com.hung.warehouse_management_system.service.ProductService;
+import com.hung.warehouse_management_system.service.event.ProductImageCleanupEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +38,8 @@ public class ProductServiceImpl implements ProductService {
     private final ProductMapper productMapper;
     private final CategoryRepository categoryRepository;
     private final BatchRepository batchRepository;
+    private final MediaService mediaService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -44,6 +49,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         var product = productMapper.toEntity(request);
+        applyImageFields(product, request.getImageUrl(), request.getImagePublicId());
         Category category = categoryRepository.findById(request.getCategoryId()).orElseThrow(
                 () -> new ResourceNotFoundException("category not found")
         );
@@ -88,18 +94,52 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductResponse update(Long id, ProductUpdateRequest request){
         var product = productRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Can't find product"));
+        String previousPublicId = product.getImagePublicId();
+
         productMapper.updateProduct(request, product);
+        if (request.getImageUrl() != null) {
+            applyImageFields(product, request.getImageUrl(), request.getImagePublicId());
+            publishCleanupIfReplaced(previousPublicId, product.getImagePublicId());
+        }
 
         //hibernate dirty checking nên không cần save nữa
         return toResponseWithStock(product);
     }
 
     @Override
+    @Transactional
     public void delete(Long id){
-        if(!productRepository.existsById(id)){
-            throw new ResourceNotFoundException("Can't find product");
+        var product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Can't find product"));
+        String publicId = product.getImagePublicId();
+        productRepository.delete(product);
+        publishCleanupIfReplaced(publicId, null);
+    }
+
+    private void applyImageFields(Product product, String rawImageUrl, String rawPublicId) {
+        String normalizedUrl = normalizeBlankToNull(rawImageUrl);
+        if (normalizedUrl == null) {
+            product.setImageUrl(null);
+            product.setImagePublicId(null);
+            return;
         }
-        productRepository.deleteById(id);
+        mediaService.validateImageUrl(normalizedUrl);
+        product.setImageUrl(normalizedUrl);
+        product.setImagePublicId(normalizeBlankToNull(rawPublicId));
+    }
+
+    private void publishCleanupIfReplaced(String previousPublicId, String currentPublicId) {
+        if (previousPublicId != null && !previousPublicId.isBlank() && !previousPublicId.equals(currentPublicId)) {
+            eventPublisher.publishEvent(new ProductImageCleanupEvent(previousPublicId));
+        }
+    }
+
+    private static String normalizeBlankToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     // ---- stock is derived from batches (single source of truth), never stored on Product ----

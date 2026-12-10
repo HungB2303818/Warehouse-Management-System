@@ -24,6 +24,12 @@ public class Product {
     @Column(nullable = false, unique = true)
     private String name;
 
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
+    @Column(name = "image_public_id", length = 255)
+    private String imagePublicId;
+
     @Enumerated(EnumType.STRING)
     private Unit unit;
 
