@@ -87,13 +87,13 @@ class ProductServiceImplTest {
     void search_sumsBatchStockForPage_andDefaultsToZero() {
         var pageable = PageRequest.of(0, 12);
         var page = new PageImpl<>(List.of(product(1), product(2)), pageable, 2);
-        when(productRepository.search(eq("app"), eq(null), eq(pageable))).thenReturn(page);
+        when(productRepository.search(eq("app"), eq(null), eq(null), eq(pageable))).thenReturn(page);
         when(batchRepository.sumAvailableByProductIds(anyCollection(), any(LocalDate.class)))
                 .thenReturn(List.of(stock(1, "30.00"), stock(1, "20.00")));
         when(productMapper.toResponse(any(Product.class)))
                 .thenAnswer(inv -> response(((Product) inv.getArgument(0)).getProductId()));
 
-        var result = productService.search("  app ", null, pageable);
+        var result = productService.search("  app ", null, null, pageable);
 
         assertThat(result.totalElements()).isEqualTo(2);
         assertThat(result.content()).extracting(ProductResponse::getStockQuantity)
@@ -101,12 +101,28 @@ class ProductServiceImplTest {
     }
 
     @Test
+    void search_withCategoryId_forwardsCategoryFilterToRepository() {
+        var pageable = PageRequest.of(0, 12);
+        var page = new PageImpl<>(List.of(product(5)), pageable, 1);
+        when(productRepository.search(eq(""), eq(null), eq(3L), eq(pageable))).thenReturn(page);
+        when(batchRepository.sumAvailableByProductIds(anyCollection(), any(LocalDate.class)))
+                .thenReturn(List.of());
+        when(productMapper.toResponse(any(Product.class)))
+                .thenAnswer(inv -> response(((Product) inv.getArgument(0)).getProductId()));
+
+        var result = productService.search(null, null, 3L, pageable);
+
+        assertThat(result.totalElements()).isEqualTo(1);
+        verify(productRepository).search(eq(""), eq(null), eq(3L), eq(pageable));
+    }
+
+    @Test
     void search_emptyPage_skipsStockQuery() {
         var pageable = PageRequest.of(0, 12);
-        when(productRepository.search(eq(""), eq(null), eq(pageable)))
+        when(productRepository.search(eq(""), eq(null), eq(null), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        var result = productService.search(null, null, pageable);
+        var result = productService.search(null, null, null, pageable);
 
         assertThat(result.content()).isEmpty();
         verify(batchRepository, never()).sumAvailableByProductIds(anyCollection(), any());

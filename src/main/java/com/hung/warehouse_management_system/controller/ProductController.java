@@ -31,19 +31,20 @@ public class ProductController {
 
     /**
      * Paged product list. {@code page} is zero-based; {@code size} is capped at 100.
-     * Sorted by name. Optional filters: {@code keyword} (product/category name), {@code status}.
+     * Sorted by name. Optional filters: {@code keyword} (product/category name), {@code status}, {@code categoryId}.
      */
     @GetMapping
     public ResponseEntity<PageResponse<ProductResponse>> search(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) ProductStatus status){
+            @RequestParam(required = false) ProductStatus status,
+            @RequestParam(required = false) Long categoryId){
         var pageable = PageRequest.of(
                 Math.max(page, 0),
                 Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
                 Sort.by("name").and(Sort.by("productId")));
-        return ResponseEntity.ok(productService.search(keyword, status, pageable));
+        return ResponseEntity.ok(productService.search(keyword, status, categoryId, pageable));
     }
 
     /** Unpaged list for dropdowns / dashboards. Use {@code GET /api/products} for tables. */

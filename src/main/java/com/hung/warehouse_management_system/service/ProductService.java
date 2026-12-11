@@ -16,8 +16,8 @@ public interface ProductService {
     /** Unpaged list, intended for dropdowns and dashboards. */
     List<ProductResponse> getAll();
 
-    /** Paged search by product/category name and optional status. */
-    PageResponse<ProductResponse> search(String keyword, ProductStatus status, Pageable pageable);
+    /** Paged search by product/category name, optional status, and optional category id. */
+    PageResponse<ProductResponse> search(String keyword, ProductStatus status, Long categoryId, Pageable pageable);
 
     ProductResponse getById(Long id);
     ProductResponse update(Long id, ProductUpdateRequest request);

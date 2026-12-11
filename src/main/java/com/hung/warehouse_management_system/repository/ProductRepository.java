@@ -26,22 +26,25 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> findByIdWithCategory(@Param("id") Long id);
 
     /**
-     * Paged search by product or category name (case-insensitive) and optional status.
-     * {@code keyword} must not be null (pass "" for no filter).
+     * Paged search by product or category name (case-insensitive), optional status,
+     * and optional category id. {@code keyword} must not be null (pass "" for no filter).
      */
     @Query(value = """
             select p from Product p left join fetch p.category c
             where (lower(p.name) like lower(concat('%', :keyword, '%'))
                    or lower(c.name) like lower(concat('%', :keyword, '%')))
               and (:status is null or p.status = :status)
+              and (:categoryId is null or c.categoryId = :categoryId)
             """,
             countQuery = """
             select count(p) from Product p left join p.category c
             where (lower(p.name) like lower(concat('%', :keyword, '%'))
                    or lower(c.name) like lower(concat('%', :keyword, '%')))
               and (:status is null or p.status = :status)
+              and (:categoryId is null or c.categoryId = :categoryId)
             """)
     Page<Product> search(@Param("keyword") String keyword,
                          @Param("status") ProductStatus status,
+                         @Param("categoryId") Long categoryId,
                          Pageable pageable);
 }

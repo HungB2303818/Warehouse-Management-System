@@ -70,9 +70,9 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<ProductResponse> search(String keyword, ProductStatus status, Pageable pageable){
+    public PageResponse<ProductResponse> search(String keyword, ProductStatus status, Long categoryId, Pageable pageable){
         String normalized = keyword == null ? "" : keyword.trim();
-        var page = productRepository.search(normalized, status, pageable);
+        var page = productRepository.search(normalized, status, categoryId, pageable);
 
         // One aggregate query for the whole page (no N+1)
         List<Long> ids = page.getContent().stream().map(Product::getProductId).toList();
