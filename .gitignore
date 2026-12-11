@@ -41,3 +41,4 @@ Thumbs.db
 /nbdist/
 /.nb-gradle/
 uploads/
+scripts/
