@@ -22,6 +22,17 @@ public class JwtService {
 
     private final JwtProperties jwtProperties;
 
+    public record JwtPayload(String username, Long userId, String role) {}
+
+    public JwtPayload parseToken(String token) {
+        Claims claims = extractAllClaims(token);
+        String username = claims.getSubject();
+        Object rawUserId = claims.get("userId");
+        Long userId = rawUserId instanceof Number n ? n.longValue() : null;
+        String role = claims.get("role", String.class);
+        return new JwtPayload(username, userId, role);
+    }
+
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -57,7 +68,8 @@ public class JwtService {
 
     public Long extractUserId(String token) {
         Claims claims = extractAllClaims(token);
-        return claims.get("userId", Long.class);
+        Object rawUserId = claims.get("userId");
+        return rawUserId instanceof Number n ? n.longValue() : null;
     }
 
     public String extractRole(String token) {

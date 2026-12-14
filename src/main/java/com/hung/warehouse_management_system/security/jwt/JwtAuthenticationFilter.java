@@ -10,15 +10,14 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -27,9 +26,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String AUTH_ERROR_ATTR = "jwt_auth_error";
 
-    // Tầng đầu tiên request chạm mặt
+    // Tầng đầu tiên request chạm mặt — xác thực JWT thuần stateless, không truy vấn DB
     private final JwtService jwtService;
-    private final UserDetailsService userDetailsService;
 
     @Override
     protected void doFilterInternal(@NotNull HttpServletRequest request, @NotNull HttpServletResponse response, @NotNull FilterChain filterChain) throws ServletException, IOException {
@@ -48,30 +46,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
-            final String username = jwtService.extractUsername(jwt);
+            JwtService.JwtPayload payload = jwtService.parseToken(jwt);
+            String username = payload.username();
+            String role = payload.role();
 
-            if (username == null) {
+            if (username == null || username.isBlank() || role == null || role.isBlank()) {
                 request.setAttribute(AUTH_ERROR_ATTR, "Invalid JWT token");
                 SecurityContextHolder.clearContext();
             } else if (SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
-                if (jwtService.isTokenValid(jwt, userDetails)) {
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                } else {
-                    request.setAttribute(AUTH_ERROR_ATTR, "Invalid JWT token");
-                    SecurityContextHolder.clearContext();
-                }
+                String authority = role.startsWith("ROLE_") ? role : "ROLE_" + role;
+                JwtUserPrincipal principal = new JwtUserPrincipal(payload.userId(), username, role);
+                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                        principal,
+                        null,
+                        List.of(new SimpleGrantedAuthority(authority))
+                );
+                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(authToken);
             }
         } catch (ExpiredJwtException ex) {
             request.setAttribute(AUTH_ERROR_ATTR, "Token has expired");
             SecurityContextHolder.clearContext();
         } catch (JwtException | IllegalArgumentException ex) {
             request.setAttribute(AUTH_ERROR_ATTR, "Invalid JWT token");
-            SecurityContextHolder.clearContext();
-        } catch (AuthenticationException ex) {
-            request.setAttribute(AUTH_ERROR_ATTR, "User not found");
             SecurityContextHolder.clearContext();
         }
 

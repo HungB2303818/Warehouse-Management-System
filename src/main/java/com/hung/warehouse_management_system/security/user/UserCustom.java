@@ -1,6 +1,7 @@
 package com.hung.warehouse_management_system.security.user;
 
 import com.hung.warehouse_management_system.entity.User;
+import com.hung.warehouse_management_system.enums.UserStatus;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
@@ -40,7 +41,7 @@ public class UserCustom implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return true; // Tài khoản không bị khóa
+        return user.getStatus() != UserStatus.LOCKED;
     }
 
     @Override
@@ -50,6 +51,6 @@ public class UserCustom implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true; // Tài khoản đã được kích hoạt
+        return user.getStatus() == null || user.getStatus() == UserStatus.ACTIVE;
     }
 }
