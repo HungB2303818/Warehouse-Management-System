@@ -1,12 +1,16 @@
 package com.hung.warehouse_management_system.repository;
 
 import com.hung.warehouse_management_system.entity.Batch;
+import com.hung.warehouse_management_system.repository.projection.BatchAlertView;
+import com.hung.warehouse_management_system.repository.projection.BatchDashboardStatView;
+
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -62,4 +66,36 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
             group by b.product.productId
             """)
     List<ProductStockView> sumAvailableForAllProducts(@Param("today") LocalDate today);
+
+    @Query("""
+        SELECT
+            COALESCE(SUM(CASE WHEN b.expiryDate >= :today THEN b.remainingQuantity ELSE 0 END), 0) AS totalAvailableStock,
+            COALESCE(SUM(CASE WHEN b.expiryDate < :today THEN 1 ELSE 0 END), 0) AS expiredCount,
+            COALESCE(SUM(CASE WHEN b.expiryDate >= :today AND b.expiryDate <= :thresholdDate THEN 1 ELSE 0 END), 0) AS expiringSoonCount
+        FROM Batch b
+        WHERE b.remainingQuantity > 0
+    """)
+    BatchDashboardStatView getDashboardStats(
+      @Param("today") LocalDate today,
+      @Param("thresholdDate") LocalDate thresholdDate
+    );
+
+    @Query("""
+        SELECT
+            b.id AS id,
+            b.batchNumber AS batchNumber,
+            p.productId AS productId,
+            p.name AS productName,
+            b.remainingQuantity AS remainingQuantity,
+            b.expiryDate AS expiryDate
+        FROM Batch b
+        JOIN b.product p
+        WHERE b.remainingQuantity > 0
+          AND b.expiryDate <= :thresholdDate
+        ORDER BY b.expiryDate ASC, b.id ASC
+    """)
+    List<BatchAlertView> findBatchAlerts(
+        @Param("thresholdDate") LocalDate thresholdDate,
+        Pageable pageable
+    );
 }
